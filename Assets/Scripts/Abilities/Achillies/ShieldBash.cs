@@ -91,10 +91,50 @@ public class ShieldBash : Ability
         float step = lungeDistance * dt / duration;
         Transform root = transform.root;
         Vector3 before = root.position;
-        mover.Move(lungeDirection * step);
+        float travel = LimitByContact(root, step);
+        if (travel > 0f) mover.Move(lungeDirection * travel);
+        if (travel < step)
+        {
+            EndLunge();
+            return;
+        }
         elapsed += dt;
         if (elapsed >= duration || Vector3.Dot(root.position - before, lungeDirection) < step * 0.5f)
             EndLunge();
+    }
+
+    /// <summary>Sweep a shield-sized capsule and stop just short of the nearest living hero.</summary>
+    private float LimitByContact(Transform root, float step)
+    {
+        const float radius = 0.48f;
+        const float skin = 0.025f;
+        Vector3 bottom = root.position + Vector3.up * 0.6f;
+        Vector3 top = bottom + Vector3.up * 0.85f;
+        int mask = AbilityPhysics.HittableMask;
+
+        bool Blocks(Collider body)
+        {
+            Transform other = body.transform.root;
+            if (other == root || !other.TryGetComponent<TeamMember>(out _)) return false;
+            var health = other.GetComponent<IDamageable>();
+            return health != null && !health.IsDead;
+        }
+
+        // CapsuleCast misses colliders already touching the shield at cast start.
+        foreach (var body in Physics.OverlapCapsule(bottom, top, radius, mask, QueryTriggerInteraction.Collide))
+        {
+            if (Blocks(body) && Vector3.Dot(body.bounds.center - root.position, lungeDirection) > 0f)
+                return 0f;
+        }
+
+        float travel = step;
+        foreach (var hit in Physics.CapsuleCastAll(bottom, top, radius, lungeDirection,
+                     step + skin, mask, QueryTriggerInteraction.Collide))
+        {
+            if (hit.distance > 0f && Blocks(hit.collider))
+                travel = Mathf.Min(travel, Mathf.Max(0f, hit.distance - skin));
+        }
+        return travel;
     }
 
     private void EndLunge()
