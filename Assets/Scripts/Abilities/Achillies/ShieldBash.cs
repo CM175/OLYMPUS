@@ -9,6 +9,14 @@ public class ShieldBash : Ability
     public int damage = 20;
     public float stunDuration = 1.5f;
 
+    [Header("Forward lunge")]
+    [Min(0f)] public float lungeDistance = 1.5f;
+    [Min(0.01f)] public float lungeDuration = 0.15f;
+
+    private IMovementController mover;
+    private Vector3 lungeDirection;
+    private float elapsed;
+
     [Header("Cone")]
     [Tooltip("Dot-product threshold. 0.5 ≈ 60° half-angle cone in front of the player.")]
     public float minDotProduct = 0.5f;
@@ -51,6 +59,56 @@ public class ShieldBash : Ability
         }
 
         StartCooldown();
+
+        if (movement == null || movement.IsDashing || movement.IsRooted ||
+            movement.IsStunned || movement.IsUnderExternalForce || lungeDistance <= 0f) return;
+
+        lungeDirection = Vector3.ProjectOnPlane(dir, Vector3.up).normalized;
+        if (lungeDirection == Vector3.zero) lungeDirection = root.forward;
+        mover = movement;
+        elapsed = 0f;
+        mover.IsDashing = true;
+    }
+
+    /// <summary>Move through the same collision-aware controller used by players and bots.</summary>
+    private void LateUpdate()
+    {
+        if (mover == null) return;
+        if (!mover.IsDashing || mover.IsRooted || mover.IsStunned || mover.IsUnderExternalForce)
+        {
+            EndLunge();
+            return;
+        }
+
+        float duration = Mathf.Max(0.01f, lungeDuration);
+        float dt = Mathf.Min(Time.deltaTime, duration - elapsed);
+        if (dt <= 0f)
+        {
+            if (elapsed >= duration) EndLunge();
+            return;
+        }
+
+        float step = lungeDistance * dt / duration;
+        Transform root = transform.root;
+        Vector3 before = root.position;
+        mover.Move(lungeDirection * step);
+        elapsed += dt;
+        if (elapsed >= duration || Vector3.Dot(root.position - before, lungeDirection) < step * 0.5f)
+            EndLunge();
+    }
+
+    private void EndLunge()
+    {
+        if (mover != null) mover.IsDashing = false;
+        mover = null;
+    }
+
+    private void OnDisable() => EndLunge();
+
+    public override void Cancel()
+    {
+        EndLunge();
+        base.Cancel();
     }
 
     private void OnDrawGizmosSelected()
