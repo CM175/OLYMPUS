@@ -1,4 +1,8 @@
 ﻿<Solution>
   <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="Olympus.Runtime.csproj" />
+  <Project Path="Olympus.Rules.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="Olympus.EditMode.csproj" />
+  <Project Path="Olympus.Editor.csproj" />
 </Solution>

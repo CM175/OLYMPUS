@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 030894bd6a0bfc80265f5bd117fb8e8f, type: 3}
+  m_Name: Strategy
+  m_EditorClassIdentifier: 
+  title: "Divine Strategy"
+  hint: "All allies gain 25% offense and defense."
+  effect: 13
+  sound: 1
+  cooldown: 8
+  charges: 1
+  power: 0.25
+  range: 0
+  radius: 0
+  duration: 8
+  projectileSpeed: 0
+  secondary: 0

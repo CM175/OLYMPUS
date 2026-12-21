@@ -1,0 +1,5 @@
+{
+  "name": "Olympus.EditMode", "rootNamespace": "Olympus.Tests", "includePlatforms": ["Editor"],
+  "references": ["Olympus.Rules", "Olympus.Runtime"],
+  "optionalUnityReferences": ["TestAssemblies"], "autoReferenced": false
+}

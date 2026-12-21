@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd60c34517a8a1f96779229fe77e81bb, type: 3}
+  m_Name: Athena
+  m_EditorClassIdentifier: 
+  god: 2
+  role: 2
+  playable: 1
+  health: 265
+  speed: 6
+  weapon: {fileID: 11400000, guid: 94c3b88fa34f19c032ef8e6c3aa8d115, type: 2}
+  abilities: 
+  - {fileID: 11400000, guid: 9b6a47f67aae59bb43bd414f26835c87, type: 2}
+  - {fileID: 11400000, guid: 2ac6261cc1d4fd7769cc0560502d9608, type: 2}
+  passive: {fileID: 11400000, guid: 070cee9ebf3ecef1792ffc29ebbd1e77, type: 2}
+  ultimate: {fileID: 11400000, guid: a8e7fec46946e7a7a989b42b5da47345, type: 2}
+  cosmetics: 
+    skin: "Bronze"
+    emote: "Salute"
+    voiceLine: "Arrival"
+    banner: "Athena"
+  practiceKit: {fileID: 0}

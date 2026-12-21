@@ -20,6 +20,12 @@ public class LightningBarrier : Ability
         barrier.transform.SetParent(playerTransform);
         barrier.transform.localPosition = new Vector3(0, 1, 0);
 
+        BarrierDamage barrierDamage = barrier.GetComponent<BarrierDamage>();
+        if (barrierDamage != null)
+        {
+            barrierDamage.damage = contactDamage;
+        }
+
         Destroy(barrier, duration);
         StartCoroutine(WaitToStartCooldown(duration));
     }

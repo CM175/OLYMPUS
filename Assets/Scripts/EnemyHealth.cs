@@ -29,12 +29,14 @@ public class EnemyHealth : MonoBehaviour, IDamageable
     public void OnHeroLoaded(Hero hero)
     {
         maxHealth = hero.health;
-        currentHealth = maxHealth;
-        IsDead = false;
+        ResetHealth();
     }
 
     public void ResetHealth()
     {
+        // A surviving bot can still be running damage/heal ticks at match end.
+        StopAllCoroutines();
+        IsInvincible = false;
         currentHealth = maxHealth;
         IsDead = false;
     }

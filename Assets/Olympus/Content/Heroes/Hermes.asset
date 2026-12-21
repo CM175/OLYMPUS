@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd60c34517a8a1f96779229fe77e81bb, type: 3}
+  m_Name: Hermes
+  m_EditorClassIdentifier: 
+  god: 3
+  role: 3
+  playable: 1
+  health: 225
+  speed: 6
+  weapon: {fileID: 11400000, guid: c6c59129a0414422cf7eddc9b65c8a7f, type: 2}
+  abilities: 
+  - {fileID: 11400000, guid: 106b860fdfdbd823fc03d6c3dceeb6be, type: 2}
+  - {fileID: 11400000, guid: 6ab9b742a1c942051b943e9dd85933ac, type: 2}
+  passive: {fileID: 11400000, guid: 148fa86c575deee8952417982ad94d54, type: 2}
+  ultimate: {fileID: 11400000, guid: 4241010930dc7ae7cd077ed1c783b0c2, type: 2}
+  cosmetics: 
+    skin: "Bronze"
+    emote: "Salute"
+    voiceLine: "Arrival"
+    banner: "Hermes"
+  practiceKit: {fileID: 0}

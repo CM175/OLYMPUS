@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a0ba223f0cd83108424678708dbd682, type: 3}
+  m_Name: GameCatalog
+  m_EditorClassIdentifier: 
+  heroes: 
+  - {fileID: 11400000, guid: 7dcfbe4663c878144f311575143a41d7, type: 2}
+  - {fileID: 11400000, guid: 30cd52139302df9d2720bf71c54f743d, type: 2}
+  - {fileID: 11400000, guid: e8a555e86d2fe4a15b4698b5291ebd6f, type: 2}
+  - {fileID: 11400000, guid: af890d42486f5531947f5c204e9021a3, type: 2}
+  - {fileID: 11400000, guid: 59ae1b2bfc1de1bd77b47711fdb92329, type: 2}
+  - {fileID: 11400000, guid: d00a777b0be9d517b3d8a3f4a80213a9, type: 2}
+  - {fileID: 11400000, guid: e7bf460ce1630ff46ad881ad104a38b3, type: 2}
+  - {fileID: 11400000, guid: 3564bff14eae70737d60a148e457a7e6, type: 2}
+  - {fileID: 11400000, guid: 41caed36b8e5aa9870977f19631582de, type: 2}
+  - {fileID: 11400000, guid: 9eb31879eb60ef1567ee110abe4fc8e7, type: 2}
+  - {fileID: 11400000, guid: 99cf64fe2ff4a92a90bc56cc9c8411f3, type: 2}
+  - {fileID: 11400000, guid: 6afc2c9c9e94c7782448c9d82ad9d1ce, type: 2}
+  - {fileID: 11400000, guid: 2f3f593f593943c37bddd0fff13478db, type: 2}
+  - {fileID: 11400000, guid: 0defbfa95d0f202aaafa534ef7de8baf, type: 2}
+  synergies: 
+  - {fileID: 11400000, guid: 65585045c86d67f1e6985c05e65da64c, type: 2}
+  - {fileID: 11400000, guid: ea5edd11682bc5ed4f83963cda2f0f19, type: 2}
+  - {fileID: 11400000, guid: 323f0ab82d18f9b08ac3855c3943722c, type: 2}
+  captureRadius: 6
+  captureTime: 6
+  scoreGoal: 600
+  timeLimit: 720
+  overtime: 60
+  respawn: 7
+  immunity: 2
+  passiveCharge: 0.8
+  damageCharge: 0.04
+  healCharge: 0.06
+  waveCooldown: 5
+  waveRange: 18
+  waveWidth: 2.4

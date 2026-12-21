@@ -70,6 +70,31 @@ public class AIMovementController : MonoBehaviour, IMovementController
         }
     }
 
+    private float _rootEndTime;
+    private bool _wasRooted;
+    public bool IsRooted => Time.time < _rootEndTime;
+
+    public void Root(float duration)
+    {
+        _rootEndTime = Mathf.Max(_rootEndTime, Time.time + duration);
+        ApplyRootToAgent();
+    }
+
+    public void Unroot()
+    {
+        _rootEndTime = 0f;
+    }
+
+    private void ApplyRootToAgent()
+    {
+        if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+        {
+            _agent.ResetPath();
+            _agent.velocity = Vector3.zero;
+            _agent.isStopped = true;
+        }
+    }
+
     public bool IsStunned => _isStunned;
 
     public bool IsGrounded => CheckGrounded();
@@ -102,6 +127,17 @@ public class AIMovementController : MonoBehaviour, IMovementController
     private void Update()
     {
         if (_agent == null) return;
+
+        bool rooted = IsRooted;
+        if (rooted)
+        {
+            ApplyRootToAgent();   // held every frame so SetDestination can't restart the agent
+        }
+        else if (_wasRooted)
+        {
+            EvaluateAgentControl();   // resume
+        }
+        _wasRooted = rooted;
 
         if (!CheckGrounded() && !_agent.isOnNavMesh)
             IsUnderExternalForce = true;
@@ -152,6 +188,9 @@ public class AIMovementController : MonoBehaviour, IMovementController
         _gravityMultiplier = 1f;
         _speedMultiplier = 1f;
         _preSlowMultiplier = 1f;
+
+        _rootEndTime = 0f; 
+        _wasRooted = false;
 
         if (_agent != null)
             _agent.enabled = false;
@@ -431,7 +470,7 @@ public class AIMovementController : MonoBehaviour, IMovementController
                 _agent.isStopped = true;
             }
         }
-        else if (_isStunned)
+        else if (_isStunned || IsRooted)
         {
             if (_agent.isOnNavMesh)
                 _agent.isStopped = true;

@@ -74,6 +74,21 @@ public class BaseProjectile : MonoBehaviour
         if (other.CompareTag("Objective")) return;
         if (_hasImpacted) return;
         if (attackerRoot != null && other.transform.root.gameObject == attackerRoot) return;
+        // Only character hitboxes should forward a hit to their owner.
+        // Resolve other team-owned colliders before any subclass applies effects.
+        Transform root = other.transform.root;
+        if (other.transform != root && other.gameObject.layer != LayerMask.NameToLayer("Character")
+            && root.TryGetComponent<TeamMember>(out var owner))
+        {
+            if (attackerRoot != null && attackerRoot.TryGetComponent<TeamMember>(out var shooter)
+                && shooter.team == owner.team) return;
+
+            _hasImpacted = true;
+            SpawnImpactVisuals(other);
+            Destroy(gameObject);
+            return;
+        }
+
         OnImpact(other);
     }
 
@@ -81,9 +96,12 @@ public class BaseProjectile : MonoBehaviour
     {
         _hasImpacted = true;
         SpawnImpactVisuals(other);
-        ApplyDamage(other);
+        
         LayerMask layerMask = other.gameObject.layer;
-        //Debug.Log($"Projectile hit {other.gameObject.name} on layer {layerMask}. Pierces: {piercesTargets}");
+        
+        ApplyDamage(other);
+        
+        
         if (!piercesTargets || layerMask != LayerMask.NameToLayer("Character"))
         {
             Destroy(gameObject);
@@ -96,6 +114,8 @@ public class BaseProjectile : MonoBehaviour
 
     protected void ApplyDamage(Collider other)
     {
+        if (other.gameObject.layer == LayerMask.NameToLayer("Character")) return;
+        
         if (attackerRoot != null)
         {
             var myTeam = attackerRoot.GetComponent<TeamMember>();
@@ -133,5 +153,12 @@ public class BaseProjectile : MonoBehaviour
         {
             SetLayerRecursively(child.gameObject);
         }
+    }
+
+    public void DestroyProjectile()
+    {
+        speed = 0f;
+        rb.linearVelocity = Vector3.zero;
+        Destroy(gameObject);
     }
 }

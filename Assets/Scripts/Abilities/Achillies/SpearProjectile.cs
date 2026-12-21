@@ -36,6 +36,7 @@ public class SpearProjectile : BaseProjectile
         // Check if we hit a damageable target
         IMovementController targetController = other.transform.root.GetComponent<IMovementController>();
         
+        if (targetController == null) return;
         targetController.Stun(0.5f);
         Vector3 impactDirection = transform.forward;
         impactDirection.y = 0f; // Keep the knockback horizontal

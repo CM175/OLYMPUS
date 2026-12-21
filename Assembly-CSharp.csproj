@@ -75,6 +75,7 @@
     <Compile Include="Assets\Scripts\PlayerHealth.cs" />
     <Compile Include="Assets\Scripts\Abilities\Poseidon\TidalWave.cs" />
     <Compile Include="Assets\Scripts\PlayerController.cs" />
+    <Compile Include="Assets\Scripts\RLEnemyCombatAgent.AbilityRewards.cs" />
     <Compile Include="Assets\Scripts\Attack.cs" />
     <Compile Include="Assets\Styx\StyxDisplay.cs" />
     <Compile Include="Assets\Scripts\Abilities\Minotaur\AxeSwing.cs" />
@@ -85,6 +86,7 @@
     <Compile Include="Assets\Scripts\PlayerRegistry.cs" />
     <Compile Include="Assets\Scripts\Abilities\Achillies\SpearThrust.cs" />
     <Compile Include="Assets\OlympusDawn\DawnStage.cs" />
+    <Compile Include="Assets\Scripts\Abilities\Hades\SoulChain.cs" />
     <Compile Include="Assets\Scripts\TrainingMatchManager.cs" />
     <Compile Include="Assets\Styx\StyxVoyage.cs" />
     <Compile Include="Assets\Scripts\Abilities\Artemis\HuntersLeap.cs" />
@@ -98,6 +100,7 @@
     <Compile Include="Assets\Scripts\Abilities\Zeus\SkyCharge.cs" />
     <Compile Include="Assets\Scripts\HUDController.cs" />
     <Compile Include="Assets\Scripts\AbilityPhysics.cs" />
+    <Compile Include="Assets\Scripts\RLEnemyCombatAgent.Observations.cs" />
     <Compile Include="Assets\Scripts\Abilities\Poseidon\TridentProjectile.cs" />
     <Compile Include="Assets\OlympusDawn\DawnRelic.cs" />
     <Compile Include="Assets\Scripts\Abilities\Poseidon\TidalWaveVisuals.cs" />
@@ -131,6 +134,7 @@
     <Compile Include="Assets\Scripts\Abilities\Zeus\BarrierDamage.cs" />
     <Compile Include="Assets\Styx\StyxOrnaments.cs" />
     <Compile Include="Assets\Scripts\Abilities\Hermes\AmbushInvisibility.cs" />
+    <Compile Include="Assets\Scripts\RLEnemyCombatAgent.Perception.cs" />
     <Compile Include="Assets\Scripts\FallDiagnostics.cs" />
     <Compile Include="Assets\Scripts\Abilities\Achillies\ShieldBash.cs" />
     <Compile Include="Assets\Scripts\Abilities\Achillies\SlayerOfTroy.cs" />
@@ -143,8 +147,10 @@
     <Compile Include="Assets\Scripts\Abilities\Achillies\BattleCry.cs" />
     <Compile Include="Assets\Scripts\Abilities\Apollo\SolarArrow.cs" />
     <Compile Include="Assets\Scripts\AbilityHUD.cs" />
+    <Compile Include="Assets\Scripts\RLEnemyCombatAgent.Navigation.cs" />
     <Compile Include="Assets\Scripts\Abilities\Achillies\SpearThrow.cs" />
     <Compile Include="Assets\Scripts\OlympusSpawnPoint.cs" />
+    <Compile Include="Assets\Scripts\RLEnemyCombatAgent.Rewards.cs" />
     <Compile Include="Assets\Scripts\IDamageable.cs" />
     <Compile Include="Assets\Scripts\Abilities\Artemis\MoonlightTrap.cs" />
     <Compile Include="Assets\Scripts\CapturePointHudController.cs" />
@@ -153,6 +159,7 @@
     <Compile Include="Assets\Scripts\DamageContext.cs" />
     <Compile Include="Assets\Scripts\EnemySpawner.cs" />
     <Compile Include="Assets\Scripts\EnemyHealth.cs" />
+    <Compile Include="Assets\Scripts\RLEnemyCombatAgent.Actions.cs" />
     <Compile Include="Assets\Scripts\Abilities\Artemis\MoonlightTrapAbility.cs" />
     <Compile Include="Assets\Scripts\TeamOutlineVisuals.cs" />
     <Compile Include="Assets\Scripts\CharacterDatabase.cs" />
@@ -1639,6 +1646,9 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="Olympus.Editor.csproj" />
+    <ProjectReference Include="Olympus.Runtime.csproj" />
+    <ProjectReference Include="Olympus.Rules.csproj" />
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
   <ItemGroup>

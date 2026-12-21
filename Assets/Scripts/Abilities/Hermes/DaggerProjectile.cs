@@ -37,6 +37,9 @@ public class DaggerProjectile : BaseProjectile
         var myTeam = attackerRoot != null ? attackerRoot.GetComponent<TeamMember>() : null;
         if (myTeam != null && !myTeam.IsEnemy(targetRoot.gameObject)) return;
 
+        // Destroy is deferred. Ignore any further body contacts this frame.
+        if (!piercesTargets) _hasImpacted = true;
+
         // Calculate distance traveled for fall-off
         float distanceTraveled = Vector3.Distance(_spawnPosition, transform.position);
         
@@ -46,8 +49,8 @@ public class DaggerProjectile : BaseProjectile
         IDamageable target = targetRoot.GetComponent<IDamageable>() ?? other.GetComponent<IDamageable>();
         if (target != null)
         {
-            // If you are using your project's DamageDealer class:
-            DamageDealer.Deal(attackerRoot, target, finalCalculatedDamage);
+            damage = finalCalculatedDamage; 
+            ApplyDamage(other);
         }
 
         SpawnImpactVisuals(other);

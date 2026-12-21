@@ -119,25 +119,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3b42f68a29069c7429561c81e095d277, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChariotOfTheSun
-  role: 0
+  role: 3
   cooldown: 0
   playerCamera: {fileID: 0}
   CanBeCancelled: 0
   isChargeable: 0
   vfxPrefab: {fileID: 0}
   sprite: {fileID: 0}
-  exclusiveState: 1
-  cost: 100
-  placeRange: 30
-  windupTime: 0.75
-  placementMask:
-    serializedVersion: 2
-    m_Bits: 0
-  radius: 6
-  zoneHeight: 8
-  duration: 8
-  tickRate: 0.5
-  healPerTick: 15
+  exclusiveState: 0
+  cost: 3000
+  liftHeight: 15
+  liftSpeed: 5
+  hoverDuration: 5
+  downwardDescendForce: -5
+  beamRadius: 3
   damagePerTick: 10
   allySpeedBoost: 1.3
   beamHeight: 60

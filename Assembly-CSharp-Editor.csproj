@@ -1564,6 +1564,9 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="Assembly-CSharp.csproj" />
+    <ProjectReference Include="Olympus.Editor.csproj" />
+    <ProjectReference Include="Olympus.Runtime.csproj" />
+    <ProjectReference Include="Olympus.Rules.csproj" />
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
   <ItemGroup>

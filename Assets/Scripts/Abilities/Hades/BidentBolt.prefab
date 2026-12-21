@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 8936495799014171718}
   - component: {fileID: 2016328196852583174}
   - component: {fileID: 4125317518232968278}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: BidentBolt
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -163,9 +163,25 @@ PrefabInstance:
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -6761611609414623584, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: -6554717959473381991, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -6146410602903292519, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: -6058435198947197496, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: -6033995149665329573, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
+      propertyPath: m_Layer
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: -5859563268736028851, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
       propertyPath: m_LocalPosition.x
@@ -179,6 +195,10 @@ PrefabInstance:
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -2860429847072598356, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: -2488109842398366366, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -186,6 +206,14 @@ PrefabInstance:
     - target: {fileID: -2268324835957155536, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -2023211212931038479, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: -1853251425599026256, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
+      propertyPath: m_Layer
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: -1566086448502172519, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
       propertyPath: m_LocalPosition.x
@@ -199,17 +227,49 @@ PrefabInstance:
       propertyPath: m_Name
       value: BidentBoltModel
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 1117823152714109180, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 1681560723513055926, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 1831655156427670048, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1994094447587108341, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
+      propertyPath: m_Layer
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 2500164263888935146, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2672417006597268508, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 4754388726541256309, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 5238711394497831296, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 6384618461677247547, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6611712669729422019, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
+      propertyPath: m_Layer
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 6782670102734121456, guid: f39e9786960d1b74bbf37b37891cbba8, type: 3}
       propertyPath: m_LocalPosition.x

@@ -1,0 +1,3 @@
+{
+  "name": "Olympus.Runtime", "rootNamespace": "Olympus", "references": ["Olympus.Rules"]
+}
