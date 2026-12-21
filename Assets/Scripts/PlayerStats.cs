@@ -6,6 +6,7 @@ public class PlayerStats : MonoBehaviour
 {
     public float currentUltimateCharge;
     public float maxUltimateCharge;
+    public Ultimate ultimate;
 
     [Header("Charge On Hit")]
     [FormerlySerializedAs("chargePerHit")]
@@ -68,7 +69,7 @@ public class PlayerStats : MonoBehaviour
 
     private void Update()
     {
-        if (currentUltimateCharge >= maxUltimateCharge) return;
+        if (currentUltimateCharge >= maxUltimateCharge || ultimate.isExecuting) return;
 
         _chargeAccumulator += pointsPerSecond * Time.deltaTime;
 
