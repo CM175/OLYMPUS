@@ -79,6 +79,7 @@ namespace OlympusDawn
                 Cursor.visible=true;
                 select.SelectCharacter(0);
             }
+            LoadArt();
             bound=true;
             CameraPose();
         }
@@ -128,6 +129,7 @@ namespace OlympusDawn
             if(!live && Living) live=true;
             CameraPose();
             if (!live) return;
+            roster.Tick();
             if(!Living)
             {
                 if(deathAt<0) deathAt=Time.time;
@@ -140,8 +142,9 @@ namespace OlympusDawn
             previousHp=previousActor.currentHealth;
             var manager=hud.heroManager;
             if (!manager || !manager.playerCamera || !manager.currentHero) return;
-            if(!weapon || weapon.transform.parent!=manager.playerCamera.transform)
+            if(!weapon || weapon.transform.parent!=manager.playerCamera.transform || !weapon.Shows(manager.currentHero))
             {
+                if(weapon) Destroy(weapon.gameObject);
                 var socket=new GameObject("Dawn | first person relic");
                 socket.transform.SetParent(manager.playerCamera.transform,false);
                 weapon=socket.AddComponent<DawnRelic>();
@@ -156,8 +159,8 @@ namespace OlympusDawn
             left=(Screen.width/scale-1600f)*.5f;
             top=(Screen.height/scale-900f)*.5f;
         }
-        static Rect Card(int i) => new Rect(60+(i%2)*256,300+(i/2)*91,241,78);
-        static readonly Rect LockIn=new Rect(60,740,497,73);
+        static Rect Card(int i) => new Rect(53+(i%2)*242,223+(i/2)*127,229,114);
+        static readonly Rect LockIn=new Rect(53,764,471,72);
 
         void Update()
         {
@@ -200,6 +203,10 @@ namespace OlympusDawn
         {
             if(!a) return string.Empty;
             string key=a.GetType().Name;
+            if(key=="UntertowSurge") return "Undertow Surge";
+            if(key=="AchillesFury") return "Achilles' Fury";
+            if(key=="Soulchain") return "Soul Chain";
+            if(key=="MoonlightTrapAbility") return "Moonlight Trap";
             if(titles.TryGetValue(key,out var result)) return result;
             var str=new StringBuilder();
             for(int i=0;i<key.Length;i++)
@@ -234,7 +241,8 @@ namespace OlympusDawn
         {
             label.normal.textColor=c;
             label.fontSize=size;
-            label.fontStyle=bold ? FontStyle.Bold : FontStyle.Normal;
+            label.font=bold ? displayFont : null;
+            label.fontStyle=bold && !displayFont ? FontStyle.Bold : FontStyle.Normal;
             label.alignment=align;
             GUI.Label(new Rect(x,y,w,h),value,label);
         }
@@ -254,57 +262,6 @@ namespace OlympusDawn
             GUI.matrix=matrix;
         }
 
-        void SelectScreen()
-        {
-            Box(-left,-top,617+left,900+top*2,Ink);
-            Box(616,-top,2,900+top*2,Gold);
-            Star(88,86,29,Gold);
-            Text(132,69,423,34,locationName,18,Gold,true);
-            Text(53,103,525,103,"OLYMPUS",88,Paper,true);
-            Text(61,211,496,28,modeName,20,Aqua,true);
-            Box(61,262,496,1,Slate);
-            for(int i=0;i<heroes.Count;i++)
-            {
-                var card=Card(i);
-                var hero=heroes[i];
-                bool pick=i==chosen;
-                Box(card.x,card.y,card.width,card.height,pick ? Gold : hover==i ? Slate : Glass);
-                Box(card.x,card.y,4,card.height,pick ? Paper : Slate);
-                Text(card.x+19,card.y+9,213,33,NameOf(hero).ToUpperInvariant(),22,pick?Ink:Paper,true);
-                Text(card.x+20,card.y+41,210,27,hero.role,16,pick?Deep:Pale);
-                if(pick) Star(card.xMax-29,card.center.y,17,Deep);
-            }
-            var h=heroes[chosen];
-            Text(62,674,312,36,"HERO   /   "+h.role.ToUpperInvariant(),16,Pale,true);
-            Text(395,674,160,36,h.health+"  HP",21,Aqua,true,TextAnchor.MiddleRight);
-            Box(LockIn.x,LockIn.y,LockIn.width,LockIn.height,hover==100 ? Paper : Gold);
-            Mid(60,740,497,73,"DEPLOY   /   "+NameOf(h).ToUpperInvariant(),23,Deep);
-            Mid(60,827,497,35,"ARROWS    Select          ENTER    Confirm",14,Pale);
-            Box(958,638,582,214,Ink);
-            Box(958,638,582,3,Gold);
-            Text(988,659,353,41,NameOf(h).ToUpperInvariant(),32,Paper,true);
-            Text(1290,663,215,34,h.role.ToUpperInvariant(),15,Gold,true,TextAnchor.MiddleRight);
-            int line=714;
-            KitRow(ref line,"LMB",h.primaryAttack);
-            KitRow(ref line,"E",h.primaryAbility);
-            KitRow(ref line,"Q",h.secondaryAbility);
-            KitRow(ref line,"SHIFT",h.mobilityAbility);
-            KitRow(ref line,"F",h.ultimateAbility);
-            KitRow(ref line,"TRAIT",h.passiveAbility);
-            DrawTravel();
-        }
-        void KitRow(ref int line,string key,Ability a)
-        {
-            if(!a) return;
-            int i=(line-714)/35;
-            float x=989+i/3*272;
-            float y=714+i%3*35;
-            Text(x,y,59,29,key,13,Gold,true);
-            string title=Title(a);
-            Text(x+55,y,204,29,title,title.Length>20?14:16,Paper);
-            line+=35;
-        }
-
         void PlayScreen()
         {
             bool finished=false;
@@ -318,7 +275,9 @@ namespace OlympusDawn
                 var state=point.isGameOver ? "SECURED" : point.isOvertime ? "OVERTIME" :
                           point.isContested ? "CONTESTED" : point.controllingTeam==PointOwner.Neutral ?
                           "CAPTURE" : point.controllingTeam==PointOwner.TeamA ? "DEFEND" : "RETAKE";
-                Mid(701,29,198,52,state,18,Gold);
+                Mid(701,29,198,52,state,24,Gold);
+                Box(569,25,146,3,Aqua);
+                Box(885,25,146,3,Coral);
                 Box(592,85,416,6,Slate);
                 Box(592,85,416*Mathf.Clamp01(point.captureProgress/100),6,point.currentChallenger==Team.TeamA?Aqua:Coral);
                 if(point.isGameOver)
@@ -338,66 +297,11 @@ namespace OlympusDawn
             if(!hud.heroManager || !hud.heroManager.currentHero || !hud.abilityManager) return;
             var hero=hud.heroManager.currentHero;
             var health=hud.playerHealth;
-            float hurt = Mathf.Clamp01(1-(Time.time-hitTime)/.32f);
-            if(hurt>0)
-            {
-                Color edge=Coral;
-                for (int i=0;i<6;i++)
-                {
-                    edge.a=.45f*hurt*(1-i/6f);
-                    Box(-left+i*6,-top,6,900+2*top,edge);
-                    Box(1594+left-i*6,-top,6,900+2*top,edge);
-                    Box(-left,-top+i*6,1600+2*left,6,edge);
-                    Box(-left,894+top-i*6,1600+2*left,6,edge);
-                }
-            }
-            for(int sign=-1;sign<=1;sign+=2)
-            {
-                Box(800+sign*13-6,448,12,4,Deep);
-                Box(798,450+sign*13-6,4,12,Deep);
-                Box(800+sign*13-5,449,10,2,Paper);
-                Box(799,450+sign*13-5,2,10,Paper);
-            }
-            Box(798,448,4,4,Gold);
-            Box(42,736,382,123,Ink);
-            Box(42,736,5,123,Aqua);
-            Text(67,748,327,29,NameOf(hero).ToUpperInvariant()+"     /     "+hero.role.ToUpperInvariant(),18,Gold,true);
-            Text(66,778,330,43,health.currentHealth+"   /   "+health.maxHealth,31,Paper,true);
-            Box(68,830,330,10,Slate);
-            Box(68,830,330*Mathf.Clamp01(health.currentHealth/(float)Mathf.Max(1,health.maxHealth)),10,health.currentHealth<health.maxHealth*.3f ? Coral : Aqua);
-            var a=hud.abilityManager;
-            abilities[0]=a.primaryAbility; abilities[1]=a.secondaryAbility;
-            abilities[2]=a.mobilityAbility; abilities[3]=a.ultimateAbility;
-            int x=1558;
-            for(int i=3;i>=0;i--)
-            {
-                var slot=abilities[i];
-                if(!slot) continue;
-                x-=209;
-                float leftSeconds=Mathf.Max(0,slot.cooldown+slot.lastUsedTime-Time.time);
-                float fraction=1-Mathf.Clamp01(leftSeconds/Mathf.Max(.001f,slot.cooldown));
-                bool charged=true;
-                if(i==3 && hud.playerStats)
-                {
-                    var s=hud.playerStats;
-                    fraction=Mathf.Clamp01(s.currentUltimateCharge/Mathf.Max(1,s.maxUltimateCharge));
-                    charged=fraction>=1;
-                }
-                bool ready=charged && leftSeconds<=0 && !slot.isExecuting;
-                Color tint=ready?(i==3?Gold:Aqua):Pale;
-                string readout=slot.isExecuting?"ACTIVE":!charged?Mathf.FloorToInt(fraction*100)+"%":
-                               leftSeconds>0?leftSeconds.ToString("0.0")+"s":"READY";
-                Box(x,736,209,123,Ink);
-                Mid(x,748,209,21,Keys[i],14,Gold);
-                Mid(x,774,209,34,readout,23,tint);
-                var title=Title(slot);
-                Mid(x,809,209,29,title,title.Length>19?13:15,Paper);
-                Box(x,853,209*fraction,6,tint);
-                x-=8;
-            }
+            CombatScreen(hero,health);
         }
         void OnDestroy()
         {
+            roster?.Dispose();
             if (select) select.OnHeroConfirmed-=Confirmed;
             foreach (var mask in hidden) if(mask) Destroy(mask);
         }

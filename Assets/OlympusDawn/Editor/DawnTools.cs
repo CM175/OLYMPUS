@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace OlympusDawn.Editor
 {
-    /// <summary>Open the existing gameplay scene and verify the two resource shaders before Play.</summary>
+    /// <summary>Open the existing gameplay scene and verify presentation assets before Play.</summary>
     public static class DawnTools
     {
         [MenuItem("Olympus/Dawn/Play Olympus")]
@@ -31,6 +31,13 @@ namespace OlympusDawn.Editor
             }
             if (!Shader.Find("Universal Render Pipeline/Lit"))
                 throw new InvalidOperationException("The URP Lit shader is missing.");
+            foreach(string name in new[]{"Divinity","Embers"})
+            {
+                var shader=Resources.Load<Shader>("Radiance/"+name);
+                if(!shader || ShaderUtil.ShaderHasError(shader))
+                    throw new InvalidOperationException("Check shader import for Radiance/"+name);
+            }
+            RadianceChecks.Verify();
             Debug.Log("Olympus Dawn found the arena and shaders. Choose Olympus > Dawn > Play Olympus to preview.");
         }
     }

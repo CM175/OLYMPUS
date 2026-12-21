@@ -10,11 +10,15 @@ namespace OlympusDawn
         Hero hero;
         Camera eyes;
         Vector3 previous;
-        float stride, movement;
+        float stride, movement, castAt=-10, turn, previousYaw;
+        int gesture;
+        internal bool Shows(Hero current)=>hero==current;
+        internal void Gesture(int slot) { castAt=Time.time; gesture=slot; }
         internal void Equip(DawnStage stage, Hero current, Camera camera)
         {
             hero=current; eyes=camera;
             previous=eyes.transform.position;
+            previousYaw=eyes.transform.eulerAngles.y;
             var geometry=new Sculpture();
             geometry.Weapon(hero.heroName);
             stage.Upload(geometry,transform,meshes,false);
@@ -31,12 +35,21 @@ namespace OlympusDawn
             var attack=hero.primaryAttack;
             float pulse=attack ? Mathf.Clamp01(1f-(Time.time-attack.lastUsedTime)/.19f) : 0;
             float strike=Mathf.Sin(pulse*Mathf.PI);
+            float yaw=eyes.transform.eulerAngles.y;
+            float rate=Mathf.DeltaAngle(previousYaw,yaw)/Mathf.Max(.001f,dt);
+            turn=Mathf.Lerp(turn,Mathf.Clamp(rate*.006f,-1,1),1-Mathf.Exp(-dt*11));
+            previousYaw=yaw;
+            float cast=Mathf.Sin(Mathf.PI*Mathf.Clamp01((Time.time-castAt)/(gesture==4?.59f:.32f)));
+            bool bow=hero.heroName=="Artemis" || hero.heroName=="Apollo";
+            float sweep=hero.heroName=="Minotaur" || hero.heroName=="Hermes" ? 1:0;
             float aspect=Mathf.Clamp(eyes.aspect/(16f/9),.64f,1);
             float fov=Mathf.Clamp(Mathf.Tan(eyes.fieldOfView*.5f*Mathf.Deg2Rad)/.57735f,.66f,1.4f);
             transform.localScale=new Vector3(aspect*fov,fov,1f)*.68f;
-            transform.localPosition=new Vector3(Mathf.Sin(stride)*movement*.008f,
-                .002f*Mathf.Sin(Time.time*2)+movement*.005f*Mathf.Cos(stride*2),.032f*strike);
-            transform.localRotation=Quaternion.Euler(-5*strike,0,-4*strike);
+            transform.localPosition=new Vector3(Mathf.Sin(stride)*movement*.008f-.009f*turn-.041f*strike*sweep,
+                .002f*Mathf.Sin(Time.time*2)+movement*.005f*Mathf.Cos(stride*2)-.024f*cast,
+                (bow?-.025f:.043f)*strike-.017f*cast);
+            transform.localRotation=Quaternion.Euler(-5*strike+cast*(gesture==3?16:-9),-10*sweep*strike-2*turn,
+                -4*strike-13*sweep*strike+turn*3+cast*(gesture==2?-14:11));
         }
         void OnDestroy()
         {

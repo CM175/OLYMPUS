@@ -8,7 +8,7 @@ namespace OlympusDawn
     public sealed partial class DawnInterface
     {
         StyxVoyage voyage;
-        static readonly Rect Travel=new Rect(1120,46,420,58);
+        static readonly Rect Travel=new Rect(1128,46,419,58);
         bool travelHover, changingMap;
 
         partial void BindArena(ref string location,ref string mode,ref bool custom)
@@ -57,11 +57,17 @@ namespace OlympusDawn
             Box(Travel.x,Travel.y,Travel.width,Travel.height,travelHover?Gold:Ink);
             Box(Travel.x,Travel.y,4,Travel.height,Gold);
             Mid(Travel.x,Travel.y,Travel.width,Travel.height,
-                voyage?"F2    /    MOUNT OLYMPUS":"F2    /    CHARON'S CROSSING",17,travelHover?Ink:Gold);
+                voyage?"F2    /    MOUNT OLYMPUS":"F2    /    CHARON'S CROSSING",22,travelHover?Ink:Gold);
+            Text(1129,769,420,34,voyage?"DRIVE THE FERRY TO THE RED ARCH":"CLAIM THE SACRED POINT",24,Gold,true);
+            Text(1129,807,420,36,voyage?"Stay in the ring. Enemies block the crossing.":"Hold the temple until your team reaches 100%.",16,Paper);
+        }
+
+        partial void FerryFocus(ref Vector3 center,ref Color color)
+        {
             if(!voyage) return;
-            Box(938,519,602,99,Ink);
-            Text(960,529,560,34,"ESCORT THE FERRY TO THE RED ARCH",19,Gold,true);
-            Text(960,566,570,36,"Stand inside the ring. Enemies block the crossing.",18,Paper);
+            var race=voyage.Race;
+            center=new Vector3(0,0,race.Position);
+            color=race.Contested?Gold:race.Red>0?Coral:Aqua;
         }
 
         partial void DrawObjective(ref bool finished)
@@ -90,9 +96,12 @@ namespace OlympusDawn
             if(voyage.Escorting && !r.Contested) status="ESCORTING";
             string time=clock/60+":"+(clock%60).ToString("00");
             Box(487,21,626,106,Ink);
+            Box(487,21,168,3,Aqua);
+            Box(945,21,168,3,Coral);
+            Box(655,21,290,3,extra?Gold:Slate);
             Mid(499,28,162,32,"BLUE    "+r.Blue,17,Aqua);
             Mid(939,28,162,32,r.Red+"    RED",17,Coral);
-            Mid(659,27,282,34,(extra?"OT    ":"")+time+"    /    "+status,18,accent);
+            Mid(659,27,282,34,(extra?"OT    ":"")+time+"    /    "+status,22,accent);
             float t=.5f+.5f*r.Position/FerryRace.Gate;
             Box(526,72,548,6,Slate);
             Box(526,68,4,14,Aqua);
@@ -103,7 +112,7 @@ namespace OlympusDawn
             string tip=(FerryRace.Gate-r.Position).ToString("0.0")+" m TO RED GATE";
             if(extra) tip=r.Fuse<FerryRace.Grace ? "OVERTIME FUSE    "+r.Fuse.ToString("0.0")+" s" :
                 "OVERTIME    /    TAKE THE LEAD";
-            Mid(513,90,574,28,tip,14,Gold);
+            Mid(513,90,574,28,tip,17,Gold);
             if(!Living || !hud.heroManager || !hud.heroManager.playerCamera || voyage.Escorting) return;
             var eye=hud.heroManager.playerCamera;
             var target=new Vector3(0,3.4f,r.Position);
@@ -114,7 +123,7 @@ namespace OlympusDawn
             int metres=Mathf.RoundToInt(Vector3.Distance(eye.transform.position,target));
             if(Mathf.Abs(x-800)<106 && Mathf.Abs(y-450)<65) y=376;
             Box(x-83,y-15,166,30,Glass);
-            Mid(x-83,y-15,166,30,"FERRY    "+metres+" m",15,accent);
+            Mid(x-83,y-15,166,30,"FERRY    "+metres+" m",18,accent);
         }
     }
 }
