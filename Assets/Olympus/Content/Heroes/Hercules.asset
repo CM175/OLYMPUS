@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd60c34517a8a1f96779229fe77e81bb, type: 3}
+  m_Name: Hercules
+  m_EditorClassIdentifier: 
+  god: 8
+  role: 0
+  playable: 0
+  health: 250
+  speed: 6
+  weapon: {fileID: 0}
+  abilities: []
+  passive: {fileID: 0}
+  ultimate: {fileID: 0}
+  cosmetics: 
+    skin: "Bronze"
+    banner: "Hercules"
+    emote: ""
+    voiceLine: ""
+  practiceKit: {fileID: 11400000, guid: 7dcfbe4663c878144f311575143a41d7, type: 2}

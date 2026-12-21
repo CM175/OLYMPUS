@@ -27,8 +27,12 @@ public class TidalWaveProjectile : BaseProjectile
         TeamMember myTeam = attackerRoot != null ? attackerRoot.GetComponent<TeamMember>() : null;
         if (myTeam != null && !myTeam.IsEnemy(targetRoot.gameObject)) return;
 
-        _hitTargets.Add(targetRoot);
-        if (!_hitTargets.Contains(targetRoot)) ApplyDamage(other);
+        if (!_hitTargets.Contains(targetRoot))
+        {
+            ApplyDamage(other);
+            _hitTargets.Add(targetRoot);
+        }
+        
         
 
         IMovementController move = targetRoot.GetComponent<IMovementController>();

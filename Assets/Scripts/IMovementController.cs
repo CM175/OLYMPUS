@@ -4,6 +4,7 @@ public interface IMovementController
 {
     bool IsDashing { get; set; }
     bool IsStunned { get; }
+    bool IsRooted { get; }
     float SpeedMultiplier { get; set; }
     bool IsGrounded { get; } 
     bool IsUnderExternalForce { get; set; }
@@ -12,9 +13,11 @@ public interface IMovementController
     void Teleport(Vector3 position);
     void Move(Vector3 displacement);
     void HaltVelocity();
-    void HaltVerticalVelocity(); // Add this
-    void SetGravityMultiplier(float value); // Add this
+    void HaltVerticalVelocity(); 
+    void SetGravityMultiplier(float value); 
     void ApplySlow(float slowMultiplier, float duration, bool decaying = false);
     Vector3 GetAimDirection();
     void Stun(float duration);
+    void Root(float duration);   // blocks self-driven movement (walk, jump, nav). Abilities and external forces still work.
+    void Unroot();
 }

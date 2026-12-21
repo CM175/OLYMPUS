@@ -43,7 +43,7 @@
     <UnityVersion>6000.3.9f1</UnityVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Analyzer Include="C:\Users\Corym\.vscode\extensions\visualstudiotoolsforunity.vstuc-1.3.2\Analyzers\Microsoft.Unity.Analyzers.dll" />
+    <Analyzer Include="C:\Users\Corym\.vscode\extensions\visualstudiotoolsforunity.vstuc-1.3.3\Analyzers\Microsoft.Unity.Analyzers.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.9f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.SourceGenerators.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.9f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.Properties.SourceGenerator.dll" />
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.9f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.UIToolkit.SourceGenerator.dll" />
@@ -70,9 +70,11 @@
     <Compile Include="Assets\Scripts\Abilities\Hermes\BlinkDash.cs" />
     <Compile Include="Assets\Scripts\Abilities\Achillies\FrontalArmor.cs" />
     <Compile Include="Assets\Scripts\MouseLook.cs" />
+    <Compile Include="Assets\Scripts\RLEnemyCombatAgent.Diagnostics.cs" />
     <Compile Include="Assets\Scripts\PlayerHealth.cs" />
     <Compile Include="Assets\Scripts\Abilities\Poseidon\TidalWave.cs" />
     <Compile Include="Assets\Scripts\PlayerController.cs" />
+    <Compile Include="Assets\Scripts\RLEnemyCombatAgent.AbilityRewards.cs" />
     <Compile Include="Assets\Scripts\Attack.cs" />
     <Compile Include="Assets\Scripts\Abilities\Minotaur\AxeSwing.cs" />
     <Compile Include="Assets\Scripts\Abilities\Zeus\OlympianWrath.cs" />
@@ -81,6 +83,7 @@
     <Compile Include="Assets\Scripts\Ultimate.cs" />
     <Compile Include="Assets\Scripts\PlayerRegistry.cs" />
     <Compile Include="Assets\Scripts\Abilities\Achillies\SpearThrust.cs" />
+    <Compile Include="Assets\Scripts\Abilities\Hades\SoulChain.cs" />
     <Compile Include="Assets\Scripts\TrainingMatchManager.cs" />
     <Compile Include="Assets\Scripts\Abilities\Artemis\HuntersLeap.cs" />
     <Compile Include="Assets\Scripts\Abilities\Hades\BidentPrimary.cs" />
@@ -93,6 +96,7 @@
     <Compile Include="Assets\Scripts\Abilities\Zeus\SkyCharge.cs" />
     <Compile Include="Assets\Scripts\HUDController.cs" />
     <Compile Include="Assets\Scripts\AbilityPhysics.cs" />
+    <Compile Include="Assets\Scripts\RLEnemyCombatAgent.Observations.cs" />
     <Compile Include="Assets\Scripts\Abilities\Poseidon\TridentProjectile.cs" />
     <Compile Include="Assets\Scripts\Abilities\Poseidon\TidalWaveVisuals.cs" />
     <Compile Include="Assets\Scripts\Abilities\Apollo\AscensionLeap.cs" />
@@ -120,6 +124,7 @@
     <Compile Include="Assets\Scripts\Abilities\Minotaur\Charge.cs" />
     <Compile Include="Assets\Scripts\Abilities\Zeus\BarrierDamage.cs" />
     <Compile Include="Assets\Scripts\Abilities\Hermes\AmbushInvisibility.cs" />
+    <Compile Include="Assets\Scripts\RLEnemyCombatAgent.Perception.cs" />
     <Compile Include="Assets\Scripts\FallDiagnostics.cs" />
     <Compile Include="Assets\Scripts\Abilities\Achillies\ShieldBash.cs" />
     <Compile Include="Assets\Scripts\Abilities\Achillies\SlayerOfTroy.cs" />
@@ -132,8 +137,10 @@
     <Compile Include="Assets\Scripts\Abilities\Achillies\BattleCry.cs" />
     <Compile Include="Assets\Scripts\Abilities\Apollo\SolarArrow.cs" />
     <Compile Include="Assets\Scripts\AbilityHUD.cs" />
+    <Compile Include="Assets\Scripts\RLEnemyCombatAgent.Navigation.cs" />
     <Compile Include="Assets\Scripts\Abilities\Achillies\SpearThrow.cs" />
     <Compile Include="Assets\Scripts\OlympusSpawnPoint.cs" />
+    <Compile Include="Assets\Scripts\RLEnemyCombatAgent.Rewards.cs" />
     <Compile Include="Assets\Scripts\IDamageable.cs" />
     <Compile Include="Assets\Scripts\Abilities\Artemis\MoonlightTrap.cs" />
     <Compile Include="Assets\Scripts\CapturePointHudController.cs" />
@@ -142,6 +149,7 @@
     <Compile Include="Assets\Scripts\DamageContext.cs" />
     <Compile Include="Assets\Scripts\EnemySpawner.cs" />
     <Compile Include="Assets\Scripts\EnemyHealth.cs" />
+    <Compile Include="Assets\Scripts\RLEnemyCombatAgent.Actions.cs" />
     <Compile Include="Assets\Scripts\Abilities\Artemis\MoonlightTrapAbility.cs" />
     <Compile Include="Assets\Scripts\TeamOutlineVisuals.cs" />
     <Compile Include="Assets\Scripts\CharacterDatabase.cs" />

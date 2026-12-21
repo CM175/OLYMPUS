@@ -17,7 +17,7 @@ public static class AbilityPhysics
         {
             if (!_maskBuilt)
             {
-                _hittableMask = ~LayerMask.GetMask("ShadowRealm");
+                _hittableMask = ~LayerMask.GetMask("ShadowRealm", "Objective");
                 _maskBuilt = true;
             }
             return _hittableMask;

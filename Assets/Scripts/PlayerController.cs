@@ -42,6 +42,17 @@ public class PlayerController : MonoBehaviour, IMovementController
     private Coroutine _slowCoroutine;
     private float _preSlowMultiplier = 1f;
 
+    private float _rootEndTime;
+    public bool IsRooted => Time.time < _rootEndTime;
+
+    public void Root(float duration)
+    {
+        _rootEndTime = Mathf.Max(_rootEndTime, Time.time + duration);
+        _jumpQueued = false;
+    }
+
+    public void Unroot() => _rootEndTime = 0f;
+
     // =========================
     // NEW PHYSICS MODEL
     // =========================
@@ -159,9 +170,9 @@ public class PlayerController : MonoBehaviour, IMovementController
 
     private void ExecuteMovement()
     {
-        Vector3 inputMove = Vector3.zero;
+        Vector3 inputMove;
 
-        if (!IsStunned && !IsDashing)
+        if (!IsStunned && !IsDashing && !IsRooted)
         {
             float baseSpeed = _isCrouching ? crouchSpeed : walkSpeed;
             float speed = baseSpeed * SpeedMultiplier;
@@ -182,7 +193,7 @@ public class PlayerController : MonoBehaviour, IMovementController
         }
 
         // Jump
-        if (_jumpQueued && IsGrounded && !IsStunned)
+        if (_jumpQueued && IsGrounded && !IsStunned && !IsRooted)
         {
             _internalVelocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
             _jumpQueued = false;

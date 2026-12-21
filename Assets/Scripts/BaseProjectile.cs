@@ -81,9 +81,12 @@ public class BaseProjectile : MonoBehaviour
     {
         _hasImpacted = true;
         SpawnImpactVisuals(other);
-        ApplyDamage(other);
+        
         LayerMask layerMask = other.gameObject.layer;
-        //Debug.Log($"Projectile hit {other.gameObject.name} on layer {layerMask}. Pierces: {piercesTargets}");
+        
+        ApplyDamage(other);
+        
+        
         if (!piercesTargets || layerMask != LayerMask.NameToLayer("Character"))
         {
             Destroy(gameObject);
@@ -96,6 +99,8 @@ public class BaseProjectile : MonoBehaviour
 
     protected void ApplyDamage(Collider other)
     {
+        if (other.gameObject.layer == LayerMask.NameToLayer("Character")) return;
+        
         if (attackerRoot != null)
         {
             var myTeam = attackerRoot.GetComponent<TeamMember>();
@@ -133,5 +138,12 @@ public class BaseProjectile : MonoBehaviour
         {
             SetLayerRecursively(child.gameObject);
         }
+    }
+
+    public void DestroyProjectile()
+    {
+        speed = 0f;
+        rb.linearVelocity = Vector3.zero;
+        Destroy(gameObject);
     }
 }

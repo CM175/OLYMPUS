@@ -46,8 +46,8 @@ public class DaggerProjectile : BaseProjectile
         IDamageable target = targetRoot.GetComponent<IDamageable>() ?? other.GetComponent<IDamageable>();
         if (target != null)
         {
-            // If you are using your project's DamageDealer class:
-            DamageDealer.Deal(attackerRoot, target, finalCalculatedDamage);
+            damage = finalCalculatedDamage; 
+            ApplyDamage(other);
         }
 
         SpawnImpactVisuals(other);

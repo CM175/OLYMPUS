@@ -1,0 +1,27 @@
+OLYMPUS   /   Rules test results
+
+.NET 8.0.15, NUnitLite 3.14.0, C# 9, Linux x64
+Test Count: 20, Passed: 20, Failed: 0, Warnings: 0, Inconclusive: 0, Skipped: 0
+
+PASS   BarrierExpiryAndDeathCannotBeBypassed
+PASS   BusDisposalStopsNotifications
+PASS   CaptureScoresOnlySurplusTimeAndContestStopsIncome
+PASS   ContestedTimeoutExtendsUntilLeaderClears
+PASS   ContestFreezesCaptureAndEmptyDoesNotFlip
+PASS   CooldownAcceptsHasteAndIgnoresNegativeTime
+PASS   CrossTeamPairsDoNotActivateAndDuplicatesDoNotStack
+PASS   DefendersScoreWhileRepairingAnOwnedPoint
+PASS   EmptyOvertimeIsABoundedDraw
+PASS   FrontalArcIsInclusive(1.0f,70.0f)
+PASS   FrontalArcIsInclusive(0.5f,70.0f)
+PASS   FrontalArcIsInclusive(0.49f,100.0f)
+PASS   FrontalArcIsInclusive(-1.0f,100.0f)
+PASS   FuryCleansesAndRejectsStunUntilItExpires
+PASS   MitigationPrecedesAbsorptionAndHealingClamps
+PASS   TenMinuteGoalFinishesOnceAndStopsAllTicks
+PASS   TickPartitionDoesNotChangeFlipMath
+PASS   TwoChargesRefillSeriallyWithOvershoot
+PASS   UltimateRequiresBothCooldownAndEnergy
+PASS   WarBuffIsTeamwideAndHuntOnlyAppliesToTheTwins
+
+Unity Editor integration tests are excluded from this run.

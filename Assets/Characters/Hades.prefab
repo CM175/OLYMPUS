@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 4609262338801882522}
   - component: {fileID: -8669206489900329946}
   - component: {fileID: -2222921334054951340}
+  - component: {fileID: 4047170317564860328}
   m_Layer: 8
   m_Name: Hades
   m_TagString: Untagged
@@ -53,7 +54,7 @@ MonoBehaviour:
   health: 250
   primaryAttack: {fileID: 4609262338801882522}
   primaryAbility: {fileID: -2222921334054951340}
-  secondaryAbility: {fileID: 0}
+  secondaryAbility: {fileID: 4047170317564860328}
   mobilityAbility: {fileID: -8669206489900329946}
   ultimateAbility: {fileID: 0}
   passiveAbility: {fileID: 0}
@@ -137,6 +138,33 @@ MonoBehaviour:
   damagePerTick: 15
   slowMultiplier: 0.5
   slowDuration: 1
+--- !u!114 &4047170317564860328
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2953670537729376099}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 32f1982a23f15174d9ba1e811ba56f45, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Soulchain
+  role: 4
+  cooldown: 8
+  playerCamera: {fileID: 0}
+  CanBeCancelled: 0
+  isChargeable: 0
+  vfxPrefab: {fileID: 0}
+  sprite: {fileID: 0}
+  exclusiveState: 1
+  chainSpeed: 60
+  chainRange: 100
+  chainRadius: 0.1
+  tetherDuration: 2
+  breakDistance: 26
+  hitDamage: 50
+  chainLine: {fileID: 0}
 --- !u!1001 &5324058320279271234
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -1,0 +1,4 @@
+{
+  "name": "Olympus.Editor", "rootNamespace": "Olympus.Editor", "includePlatforms": ["Editor"],
+  "references": ["Olympus.Rules", "Olympus.Runtime", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"]
+}

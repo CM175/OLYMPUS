@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd60c34517a8a1f96779229fe77e81bb, type: 3}
+  m_Name: Zeus
+  m_EditorClassIdentifier: 
+  god: 0
+  role: 0
+  playable: 1
+  health: 500
+  speed: 6
+  weapon: {fileID: 11400000, guid: fce2048632f3d6a4a8504cd8553d0352, type: 2}
+  abilities: 
+  - {fileID: 11400000, guid: 653965d4841ad204afec535fc8e6c999, type: 2}
+  - {fileID: 11400000, guid: 89807bef1cdee014be9ece91a00a9c96, type: 2}
+  passive: {fileID: 11400000, guid: f092cf9cefac32b461109bf4a35e2e85, type: 2}
+  ultimate: {fileID: 11400000, guid: 2d1314d6ecf3e976313291125e805e19, type: 2}
+  cosmetics: 
+    skin: "Bronze"
+    emote: "Salute"
+    voiceLine: "Arrival"
+    banner: "Zeus"
+  practiceKit: {fileID: 0}

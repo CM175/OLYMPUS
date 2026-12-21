@@ -33,7 +33,6 @@ public class SolarArrow : BaseProjectile
 
         _hasImpacted = true;
         SpawnImpactVisuals(other);
-        
         var myTeam = attackerRoot?.GetComponent<TeamMember>();
         // Custom Support Interface Logic
 

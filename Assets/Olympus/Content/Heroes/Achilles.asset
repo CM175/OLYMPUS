@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd60c34517a8a1f96779229fe77e81bb, type: 3}
+  m_Name: Achilles
+  m_EditorClassIdentifier: 
+  god: 1
+  role: 1
+  playable: 1
+  health: 305
+  speed: 6
+  weapon: {fileID: 11400000, guid: b72e7c9c0f01b64b51606e0346d91429, type: 2}
+  abilities: 
+  - {fileID: 11400000, guid: 51cf5dc6e0d6d1e3e56b516f9ff1f0d5, type: 2}
+  - {fileID: 11400000, guid: 6dab13789f48956c8a7e645d5c67f4b9, type: 2}
+  - {fileID: 11400000, guid: 3acd8457e6ccef480cd78b61edaf66e5, type: 2}
+  passive: {fileID: 11400000, guid: f115df3c8c3e8123b80328a6b886b79d, type: 2}
+  ultimate: {fileID: 11400000, guid: 25cb439caf6d0434f37e32afa9d1192e, type: 2}
+  cosmetics: 
+    skin: "Bronze"
+    emote: "Salute"
+    voiceLine: "Arrival"
+    banner: "Achilles"
+  practiceKit: {fileID: 0}
