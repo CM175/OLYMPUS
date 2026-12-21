@@ -1,147 +1,100 @@
-using System.Collections.Generic;
+using System.Collections;
 using UnityEngine;
 
-public class ShieldBash : Ability
+public class ShieldBash : Ability, IInitializable
 {
-    [Header("Stats")]
-    public float bashRange = 4f;
-    public float bashRadius = 1.2f;
+    [Header("Dash")]
+    public float dashSpeed = 10f;
+    public float dashDuration = 0.15f;
+    public float hitSweepRadius = 0.45f;
+
+    [Header("Impact")]
     public int damage = 20;
     public float stunDuration = 1.5f;
 
-    [Header("Shield dash")]
-    [Min(0f)] public float lungeDistance = 1.5f;
-    [Min(0.01f)] public float lungeDuration = 0.15f;
+    private IMovementController _movementController;
+    private Transform _rootTransform;
 
-    private IMovementController mover;
-    private Vector3 lungeDirection;
-    private float remaining;
-
-    [Header("Cone")]
-    [Tooltip("Dot-product threshold. 0.5 ≈ 60° half-angle cone in front of the player.")]
-    public float minDotProduct = 0.5f;
+    public void Initialize(GameObject playerRoot)
+    {
+        _rootTransform = playerRoot.transform;
+        _movementController = playerRoot.GetComponent<IMovementController>();
+    }
 
     protected override void Activate()
     {
-        Transform root = transform.root;
-        IMovementController movement = root.GetComponent<IMovementController>();
-
-        Vector3 origin = (playerCamera != null) ? playerCamera.transform.position : root.position + Vector3.up * 1.5f;
-        Vector3 dir = (playerCamera != null) ? playerCamera.transform.forward : (movement != null ? movement.GetAimDirection() : root.forward);
-
-        AbilityVfx.Cone(root.position + Vector3.up, dir, AbilityVfx.Gold, bashRange,
-                        Mathf.Acos(Mathf.Clamp(minDotProduct, -1f, 1f)) * Mathf.Rad2Deg);
-
-        Vector3 point1 = origin + dir * bashRadius;
-        Vector3 point2 = origin + dir * Mathf.Max(bashRadius, bashRange - bashRadius);
-
-        Collider[] hits = Physics.OverlapCapsule(point1, point2, bashRadius, AbilityPhysics.HittableMask);
-        var myTeam = root.GetComponent<TeamMember>();
-        HashSet<Transform> hitTargets = new HashSet<Transform>();
-
-        foreach (Collider col in hits)
+        if (_movementController == null || _movementController.IsDashing ||
+            _movementController.IsRooted || _movementController.IsUnderExternalForce)
         {
-            Transform targetRoot = col.transform.root;
-            if (targetRoot == root || hitTargets.Contains(targetRoot)) continue;
-            if (myTeam != null && !myTeam.IsEnemy(targetRoot.gameObject)) continue;
-
-            Vector3 toTarget = (col.ClosestPoint(origin) - origin);
-            if (toTarget.sqrMagnitude > 0.001f && Vector3.Dot(dir, toTarget.normalized) < minDotProduct) continue;
-
-            IDamageable target = targetRoot.GetComponent<IDamageable>() ?? col.GetComponent<IDamageable>();
-            if (target == null) continue;
-
-            hitTargets.Add(targetRoot);
-            Deal(target, damage);
-
-            IMovementController targetController = targetRoot.GetComponent<IMovementController>();
-            if (targetController != null) targetController.Stun(stunDuration);
-        }
-
-        StartCooldown();
-
-        if (movement == null || movement.IsDashing || movement.IsRooted ||
-            movement.IsStunned || movement.IsUnderExternalForce || lungeDistance <= 0f) return;
-
-        lungeDirection = Vector3.ProjectOnPlane(dir, Vector3.up).normalized;
-        if (lungeDirection == Vector3.zero) lungeDirection = root.forward;
-        mover = movement;
-        remaining = lungeDistance;
-        mover.IsDashing = true;
-    }
-
-    /// <summary>Move through the same collision-aware controller used by players and bots.</summary>
-    private void LateUpdate()
-    {
-        if (mover == null) return;
-        if (!mover.IsDashing || mover.IsRooted || mover.IsStunned || mover.IsUnderExternalForce)
-        {
-            EndLunge();
+            isExecuting = false;
             return;
         }
 
-        float speed = lungeDistance / Mathf.Max(0.01f, lungeDuration);
-        float step = Mathf.Min(remaining, speed * Time.deltaTime);
-        if (step <= 0f) return;
+        StartCoroutine(Dash());
+    }
 
-        // Sweep the shield once per dash step. Ignore self and non-character triggers.
-        Vector3 start = transform.root.position;
-        Vector3 bottom = start + Vector3.up * 0.6f;
-        float travel = step;
-        foreach (var hit in Physics.CapsuleCastAll(bottom, bottom + Vector3.up * 0.85f,
-                     0.48f, lungeDirection, step, AbilityPhysics.HittableMask, QueryTriggerInteraction.Collide))
+    private IEnumerator Dash()
+    {
+        _movementController.IsDashing = true;
+        Vector3 dashDirection = _movementController.GetAimDirection();
+        dashDirection.y = 0f;
+        dashDirection.Normalize();
+        if (dashDirection == Vector3.zero) dashDirection = _rootTransform.forward;
+
+        var myTeam = _rootTransform.GetComponent<TeamMember>();
+        AbilityVfx.Aura(_rootTransform, AbilityVfx.Gold, dashDuration, 0.5f);
+
+        float elapsedTime = 0f;
+        while (elapsedTime < dashDuration)
         {
-            Transform other = hit.collider.transform.root;
-            if (other == transform.root) continue;
-            if (other.TryGetComponent<IDamageable>(out var health))
+            if (!_movementController.IsDashing || _movementController.IsStunned ||
+                _movementController.IsRooted || _movementController.IsUnderExternalForce) break;
+
+            float dt = Mathf.Min(Time.deltaTime, dashDuration - elapsedTime);
+            Vector3 movementThisFrame = dashDirection * dashSpeed * dt;
+            _movementController.Move(movementThisFrame);
+
+            // Check at shield height so the ground doesn't end the dash.
+            Vector3 shield = _rootTransform.position + Vector3.up + dashDirection * 0.25f;
+            Collider closest = null;
+            float nearest = float.PositiveInfinity;
+            foreach (var hit in AbilityPhysics.OverlapSphere(shield, hitSweepRadius))
             {
-                if (health.IsDead) continue;
+                Transform other = hit.transform.root;
+                if (other == _rootTransform) continue;
+                var health = other.GetComponent<IDamageable>() ?? hit.GetComponent<IDamageable>();
+                if (health == null ? hit.isTrigger : health.IsDead) continue;
+
+                float distance = hit.bounds.SqrDistance(shield);
+                if (distance >= nearest) continue;
+                closest = hit;
+                nearest = distance;
             }
-            else if (hit.collider.isTrigger) continue;
 
-            // Allow moving away from a character or surface already touching our back.
-            if (hit.distance == 0f && Vector3.Dot(hit.collider.bounds.center - start, lungeDirection) <= 0f)
-                continue;
+            if (closest != null)
+            {
+                Transform other = closest.transform.root;
+                var target = other.GetComponent<IDamageable>() ?? closest.GetComponent<IDamageable>();
+                if (target != null && (myTeam == null || myTeam.IsEnemy(other.gameObject)))
+                {
+                    Deal(target, damage);
+                    other.GetComponent<IMovementController>()?.Stun(stunDuration);
+                }
+                AbilityVfx.Impact(shield, AbilityVfx.Gold);
+                break;
+            }
 
-            travel = Mathf.Min(travel, Mathf.Max(0f, hit.distance - 0.025f));
+            elapsedTime += dt;
+            yield return null;
         }
 
-        if (travel > 0f) mover.Move(lungeDirection * travel);
-        remaining -= step;
-        if (travel < step || remaining <= 0f ||
-            Vector3.Dot(transform.root.position - start, lungeDirection) < step * 0.5f)
-            EndLunge();
+        _movementController.HaltVelocity();
+        _movementController.IsDashing = false;
+        StartCooldown();
     }
 
-    private void EndLunge()
+    private void OnDisable()
     {
-        if (mover != null) mover.IsDashing = false;
-        mover = null;
-    }
-
-    private void OnDisable() => EndLunge();
-
-    public override void Cancel()
-    {
-        EndLunge();
-        base.Cancel();
-    }
-
-    private void OnDrawGizmosSelected()
-    {
-        Transform root = transform.root;
-        Gizmos.color = new Color(1f, 0.5f, 0f, 0.8f);
-
-        Vector3 origin = root.position + Vector3.up * 1.5f;
-        Vector3 dir = root.forward;
-        Vector3 point1 = origin + dir * bashRadius;
-        Vector3 point2 = origin + dir * Mathf.Max(bashRadius, bashRange - bashRadius);
-
-        Gizmos.DrawWireSphere(point1, bashRadius);
-        Gizmos.DrawWireSphere(point2, bashRadius);
-        Gizmos.DrawLine(point1 + root.up * bashRadius, point2 + root.up * bashRadius);
-        Gizmos.DrawLine(point1 - root.up * bashRadius, point2 - root.up * bashRadius);
-        Gizmos.DrawLine(point1 + root.right * bashRadius, point2 + root.right * bashRadius);
-        Gizmos.DrawLine(point1 - root.right * bashRadius, point2 - root.right * bashRadius);
+        if (isExecuting) Cancel();
     }
 }
