@@ -7,7 +7,7 @@ namespace OlympusDawn
 {
     /// <summary>Presentation adapter. Selection goes through the project's manager, and HUD values come from its live components.</summary>
     [DefaultExecutionOrder(400)]
-    public sealed class DawnInterface : MonoBehaviour
+    public sealed partial class DawnInterface : MonoBehaviour
     {
         static readonly Color Ink = new Color(.023f,.059f,.10f,.96f);
         static readonly Color Glass = new Color(.038f,.087f,.136f,.91f);
@@ -39,6 +39,14 @@ namespace OlympusDawn
         int previousHp;
         bool Living => hud && hud.playerHealth && !hud.playerHealth.IsDead;
 
+        // Optional arena hooks compile away when the Styx folder is removed.
+        partial void BindArena(ref string location,ref string mode,ref bool custom);
+        partial void ArenaCamera(bool spectator);
+        partial void ArenaInput(ref bool handled);
+        partial void DrawTravel();
+        partial void DrawObjective(ref bool finished);
+        string locationName="M O U N T    O L Y M P U S", modeName="CAPTURE THE TEMPLE";
+
         internal void Bind(DawnStage owner, MapGenerator source)
         {
             stage=owner; map=source;
@@ -52,7 +60,9 @@ namespace OlympusDawn
             for(int i=0;i<heroes.Count;i++) if (!heroes[i]) return;
             RebindPoint(source.transform.Find(MapGenerator.GeneratedRootName));
             var oldScore = DawnStage.InScene<CapturePointHudController>(scene);
-            if (oldScore && point) Hide(oldScore);
+            bool custom=false;
+            BindArena(ref locationName,ref modeName,ref custom);
+            if (oldScore && (point || custom)) Hide(oldScore);
             Hide(hud);
             overview=new GameObject("Dawn | temple camera").AddComponent<Camera>();
             overview.transform.SetParent(transform,false);
@@ -109,6 +119,7 @@ namespace OlympusDawn
             overview.fieldOfView = spectator ? 50 : 43;
             overview.transform.position=map.transform.TransformPoint(pos);
             overview.transform.LookAt(map.transform.TransformPoint(aim));
+            ArenaCamera(spectator);
         }
 
         void LateUpdate()
@@ -150,7 +161,10 @@ namespace OlympusDawn
 
         void Update()
         {
-            if (!bound || live || deploying) return;
+            if (!bound || deploying) return;
+            bool handled=false;
+            ArenaInput(ref handled);
+            if (handled || live) return;
             Layout();
             var mouse=Mouse.current;
             var keys=Keyboard.current;
@@ -245,9 +259,9 @@ namespace OlympusDawn
             Box(-left,-top,617+left,900+top*2,Ink);
             Box(616,-top,2,900+top*2,Gold);
             Star(88,86,29,Gold);
-            Text(132,69,423,34,"M O U N T    O L Y M P U S",18,Gold,true);
+            Text(132,69,423,34,locationName,18,Gold,true);
             Text(53,103,525,103,"OLYMPUS",88,Paper,true);
-            Text(61,211,496,28,"CAPTURE THE TEMPLE",20,Aqua,true);
+            Text(61,211,496,28,modeName,20,Aqua,true);
             Box(61,262,496,1,Slate);
             for(int i=0;i<heroes.Count;i++)
             {
@@ -277,6 +291,7 @@ namespace OlympusDawn
             KitRow(ref line,"SHIFT",h.mobilityAbility);
             KitRow(ref line,"F",h.ultimateAbility);
             KitRow(ref line,"TRAIT",h.passiveAbility);
+            DrawTravel();
         }
         void KitRow(ref int line,string key,Ability a)
         {
@@ -292,6 +307,9 @@ namespace OlympusDawn
 
         void PlayScreen()
         {
+            bool finished=false;
+            DrawObjective(ref finished);
+            if(finished) return;
             if(point)
             {
                 Box(569,25,462,86,Ink);
