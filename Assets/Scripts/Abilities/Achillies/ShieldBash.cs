@@ -9,13 +9,13 @@ public class ShieldBash : Ability
     public int damage = 20;
     public float stunDuration = 1.5f;
 
-    [Header("Forward lunge")]
+    [Header("Shield dash")]
     [Min(0f)] public float lungeDistance = 1.5f;
     [Min(0.01f)] public float lungeDuration = 0.15f;
 
     private IMovementController mover;
     private Vector3 lungeDirection;
-    private float elapsed;
+    private float remaining;
 
     [Header("Cone")]
     [Tooltip("Dot-product threshold. 0.5 ≈ 60° half-angle cone in front of the player.")]
@@ -66,7 +66,7 @@ public class ShieldBash : Ability
         lungeDirection = Vector3.ProjectOnPlane(dir, Vector3.up).normalized;
         if (lungeDirection == Vector3.zero) lungeDirection = root.forward;
         mover = movement;
-        elapsed = 0f;
+        remaining = lungeDistance;
         mover.IsDashing = true;
     }
 
@@ -80,61 +80,37 @@ public class ShieldBash : Ability
             return;
         }
 
-        float duration = Mathf.Max(0.01f, lungeDuration);
-        float dt = Mathf.Min(Time.deltaTime, duration - elapsed);
-        if (dt <= 0f)
-        {
-            if (elapsed >= duration) EndLunge();
-            return;
-        }
+        float speed = lungeDistance / Mathf.Max(0.01f, lungeDuration);
+        float step = Mathf.Min(remaining, speed * Time.deltaTime);
+        if (step <= 0f) return;
 
-        float step = lungeDistance * dt / duration;
-        Transform root = transform.root;
-        Vector3 before = root.position;
-        float travel = LimitByContact(root, step);
-        if (travel > 0f) mover.Move(lungeDirection * travel);
-        if (travel < step)
-        {
-            EndLunge();
-            return;
-        }
-        elapsed += dt;
-        if (elapsed >= duration || Vector3.Dot(root.position - before, lungeDirection) < step * 0.5f)
-            EndLunge();
-    }
-
-    /// <summary>Sweep a shield-sized capsule and stop just short of the nearest living hero.</summary>
-    private float LimitByContact(Transform root, float step)
-    {
-        const float radius = 0.48f;
-        const float skin = 0.025f;
-        Vector3 bottom = root.position + Vector3.up * 0.6f;
-        Vector3 top = bottom + Vector3.up * 0.85f;
-        int mask = AbilityPhysics.HittableMask;
-
-        bool Blocks(Collider body)
-        {
-            Transform other = body.transform.root;
-            if (other == root || !other.TryGetComponent<TeamMember>(out _)) return false;
-            var health = other.GetComponent<IDamageable>();
-            return health != null && !health.IsDead;
-        }
-
-        // CapsuleCast misses colliders already touching the shield at cast start.
-        foreach (var body in Physics.OverlapCapsule(bottom, top, radius, mask, QueryTriggerInteraction.Collide))
-        {
-            if (Blocks(body) && Vector3.Dot(body.bounds.center - root.position, lungeDirection) > 0f)
-                return 0f;
-        }
-
+        // Sweep the shield once per dash step. Ignore self and non-character triggers.
+        Vector3 start = transform.root.position;
+        Vector3 bottom = start + Vector3.up * 0.6f;
         float travel = step;
-        foreach (var hit in Physics.CapsuleCastAll(bottom, top, radius, lungeDirection,
-                     step + skin, mask, QueryTriggerInteraction.Collide))
+        foreach (var hit in Physics.CapsuleCastAll(bottom, bottom + Vector3.up * 0.85f,
+                     0.48f, lungeDirection, step, AbilityPhysics.HittableMask, QueryTriggerInteraction.Collide))
         {
-            if (hit.distance > 0f && Blocks(hit.collider))
-                travel = Mathf.Min(travel, Mathf.Max(0f, hit.distance - skin));
+            Transform other = hit.collider.transform.root;
+            if (other == transform.root) continue;
+            if (other.TryGetComponent<IDamageable>(out var health))
+            {
+                if (health.IsDead) continue;
+            }
+            else if (hit.collider.isTrigger) continue;
+
+            // Allow moving away from a character or surface already touching our back.
+            if (hit.distance == 0f && Vector3.Dot(hit.collider.bounds.center - start, lungeDirection) <= 0f)
+                continue;
+
+            travel = Mathf.Min(travel, Mathf.Max(0f, hit.distance - 0.025f));
         }
-        return travel;
+
+        if (travel > 0f) mover.Move(lungeDirection * travel);
+        remaining -= step;
+        if (travel < step || remaining <= 0f ||
+            Vector3.Dot(transform.root.position - start, lungeDirection) < step * 0.5f)
+            EndLunge();
     }
 
     private void EndLunge()
