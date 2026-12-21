@@ -114,7 +114,7 @@ public class BaseProjectile : MonoBehaviour
 
     protected void ApplyDamage(Collider other)
     {
-        if (other.gameObject.layer == LayerMask.NameToLayer("Character")) return;
+        if (other.gameObject.layer != LayerMask.NameToLayer("Character")) return;
         
         if (attackerRoot != null)
         {

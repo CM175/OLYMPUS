@@ -15,7 +15,7 @@ GameObject:
   - component: {fileID: 967028127202724936}
   - component: {fileID: -7515496365355553019}
   - component: {fileID: 1700084340340857316}
-  m_Layer: 3
+  m_Layer: 0
   m_Name: LightningBarrier
   m_TagString: Untagged
   m_Icon: {fileID: 0}

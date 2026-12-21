@@ -26,6 +26,12 @@ public class DamageProxy : MonoBehaviour, IDamageable
         remove { if (_parentDamageable != null) _parentDamageable.OnDamageReceived -= value; }
     }
 
+    public event Action<int, GameObject> OnDamageMitigated
+    {
+        add { if (_parentDamageable != null) _parentDamageable.OnDamageMitigated += value; }
+        remove { if (_parentDamageable != null) _parentDamageable.OnDamageMitigated -= value; }
+    }
+
     public event Action<GameObject> OnDied
     {
         add { if (_parentDamageable != null) _parentDamageable.OnDied += value; }

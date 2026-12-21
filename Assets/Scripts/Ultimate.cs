@@ -13,8 +13,7 @@ public abstract class Ultimate : Ability
     public void Initialize(PlayerStats stats)
     {
         playerStats = stats;
-        playerStats.maxUltimateCharge = cost;
-        playerStats.ultimate = this;
+        playerStats.BindUltimate(this);
     }
 
     // ── Readiness check ──────────────────────────────────────────────────────

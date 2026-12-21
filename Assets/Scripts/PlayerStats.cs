@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.Serialization;
-using System.Collections;
 
 public class PlayerStats : MonoBehaviour
 {
@@ -23,43 +22,20 @@ public class PlayerStats : MonoBehaviour
     /// </summary>
     public float DamageMultiplier { get; set; } = 1f;
 
-    // ── Lifecycle ─────────────────────────────────────────────────────────────
-
-    private void OnEnable()
+    public void BindUltimate(Ultimate ability)
     {
-        // Subscribe once — works for all enemies regardless of when they spawn
-        EnemyHealth.OnDamageDealt += OnEnemyDamaged;
-        EnemyHealth.OnHealDealt += OnEnemyHealed;
+        ultimate = ability;
+        maxUltimateCharge = ability != null ? ability.cost : 0f;
+        currentUltimateCharge = 0f;
+        _chargeAccumulator = 0f;
+        DamageMultiplier = 1f;
     }
 
-    private void OnDisable()
+    public void CreditHealthChange(int amount)
     {
-        // Always unsubscribe — prevents memory leaks and ghost callbacks
-        EnemyHealth.OnDamageDealt -= OnEnemyDamaged;
-        EnemyHealth.OnHealDealt -= OnEnemyHealed;
+        if (isActiveAndEnabled && amount > 0)
+            AddCharge(amount * chargePerDamagePoint);
     }
-
-    // ── Event handler ─────────────────────────────────────────────────────────
-
-    private void OnEnemyDamaged(int damage, GameObject attacker)
-    {
-        // Award charge proportional to damage dealt
-        if (attacker == gameObject)
-        {
-            AddCharge(damage * chargePerDamagePoint);
-        }
-    }
-
-    private void OnEnemyHealed(int heal, GameObject healer)
-    {
-        // Award charge proportional to healing done
-        if (healer == gameObject)
-        {
-            AddCharge(heal * chargePerDamagePoint);
-        }
-    }
-
-    // ── Charge ────────────────────────────────────────────────────────────────
 
     public void AddCharge(int points)
     {
@@ -69,7 +45,7 @@ public class PlayerStats : MonoBehaviour
 
     private void Update()
     {
-        if (currentUltimateCharge >= maxUltimateCharge || ultimate.isExecuting) return;
+        if (ultimate == null || currentUltimateCharge >= maxUltimateCharge || ultimate.isExecuting) return;
 
         _chargeAccumulator += pointsPerSecond * Time.deltaTime;
 

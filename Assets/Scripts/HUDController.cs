@@ -102,7 +102,7 @@ public class HUDController : MonoBehaviour
     {
         if (playerStats == null || ultimateHUD == null) return;
         ultimateHUD.UpdateCharge(playerStats.currentUltimateCharge, playerStats.maxUltimateCharge);
-        bool isReady = playerStats.currentUltimateCharge >= playerStats.maxUltimateCharge;
+        bool isReady = playerStats.ultimate != null && playerStats.ultimate.IsReady();
         
         ultimateHUD.icon.color = isReady ? Color.yellow : Color.gray;
         if (ultReadyIndicator != null)

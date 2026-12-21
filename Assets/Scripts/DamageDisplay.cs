@@ -2,18 +2,23 @@ using UnityEngine;
 
 public class DamageDisplay : MonoBehaviour
 {
-    EnemyHealth _health;
+    [SerializeField] private bool logDamage;
+    private CombatHealth _health;
 
-    void Start()
+    private void OnEnable()
     {
-        _health = GetComponent<EnemyHealth>();
-        EnemyHealth.OnDamageDealt += ShowDamage;
+        _health = GetComponentInParent<CombatHealth>();
+        if (_health != null) _health.OnDamageReceived += ShowDamage;
     }
 
-    void OnDestroy() => EnemyHealth.OnDamageDealt -= ShowDamage;
-
-    void ShowDamage(int damage, GameObject attacker)
+    private void OnDisable()
     {
-        //Debug.Log($"{gameObject.name} took {damage} damage. Health: {_health.currentHealth}");
+        if (_health != null) _health.OnDamageReceived -= ShowDamage;
+    }
+
+    private void ShowDamage(int damage, GameObject attacker)
+    {
+        if (logDamage)
+            Debug.Log($"{_health.name} took {damage} damage. Health: {_health.CurrentHealth}", _health);
     }
 }

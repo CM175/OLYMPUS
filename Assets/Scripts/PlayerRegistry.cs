@@ -6,5 +6,8 @@ public static class PlayerRegistry
 
     // Called once when the player object initialises
     public static void Register(Transform player) => Player = player;
-    public static void Unregister()               => Player = null;
+    public static void Unregister(Transform player)
+    {
+        if (Player == player) Player = null;
+    }
 }

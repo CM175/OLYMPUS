@@ -180,17 +180,13 @@ public partial class RLEnemyCombatAgent
 
     private void HandleSelfDamageTaken(int damage, GameObject attacker)
     {
-        int hpNow = _selfDamageable != null ? _selfDamageable.CurrentHealth : 0;
-        float lost = hpNow > 0 ? damage : Mathf.Min(damage, _selfHpKnown);   // ignore overkill
-        _selfHpKnown = hpNow;
-
         // Environment damage (KillZone etc.) has no attacker: the death penalty already covers it.
         if (!MatchLive) return;
         if (attacker == null || attacker.transform.root == transform.root || _selfDamageable == null) return;
 
-        _epDamageTaken += lost / Mathf.Max(1, _selfDamageable.MaxHealth);
-        AddReward(-damageTakenPenalty * lost / Mathf.Max(1, _selfDamageable.MaxHealth));
-        float lostFrac = lost / Mathf.Max(1, _selfDamageable.MaxHealth);
+        float lostFrac = damage / (float)Mathf.Max(1, _selfDamageable.MaxHealth);
+        _epDamageTaken += lostFrac;
+        AddReward(-damageTakenPenalty * lostFrac);
         for (int i = 0; i < _windows.Count; i++) _windows[i].damageTaken += lostFrac;
     }
 
@@ -277,13 +273,9 @@ public partial class RLEnemyCombatAgent
     {
         if (_targetDamageable == null) return;
 
-        int hpNow = _targetDamageable.CurrentHealth;
-        float lost = hpNow > 0 ? damage : Mathf.Min(damage, _targetHpKnown);  // ignore overkill
-        _targetHpKnown = hpNow;
-
         if (!MatchLive) return;
         if (attacker == null || attacker.transform.root != transform.root) return;
-        float fraction = lost / Mathf.Max(1, _targetDamageable.MaxHealth);
+        float fraction = damage / (float)Mathf.Max(1, _targetDamageable.MaxHealth);
         _epDamageDealt += fraction;
         AddReward(damageDealtReward * fraction);
         CreditAbilityDamage(fraction);

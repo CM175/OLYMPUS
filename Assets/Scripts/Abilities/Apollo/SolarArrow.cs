@@ -33,7 +33,7 @@ public class SolarArrow : BaseProjectile
 
         _hasImpacted = true;
         SpawnImpactVisuals(other);
-        var myTeam = attackerRoot?.GetComponent<TeamMember>();
+        var myTeam = attackerRoot != null ? attackerRoot.GetComponent<TeamMember>() : null;
         // Custom Support Interface Logic
 
         if (myTeam != null)
@@ -42,7 +42,7 @@ public class SolarArrow : BaseProjectile
             IDamageable health = other.transform.root.GetComponent<IDamageable>();
             if (!myTeam.IsEnemy(other.transform.root.gameObject))
             {
-                health?.ApplyHeal(damage);
+                health?.ApplyHeal(damage, attackerRoot);
             }
             else
             {

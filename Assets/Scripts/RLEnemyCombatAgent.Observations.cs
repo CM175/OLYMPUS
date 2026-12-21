@@ -24,7 +24,6 @@ public partial class RLEnemyCombatAgent
     public override void CollectObservations(VectorSensor sensor)
     {
         // 1. Self state (9 + 2 velocity + HeroSlots hero one-hot)
-        if (_selfDamageable != null) _selfHpKnown = _selfDamageable.CurrentHealth;
         sensor.AddObservation(_selfDamageable != null ? (float)_selfDamageable.CurrentHealth / _selfDamageable.MaxHealth : 1f);
         sensor.AddObservation(_movement.IsStunned ? 1f : 0f);
         sensor.AddObservation(_movement.IsDashing ? 1f : 0f);
@@ -46,7 +45,6 @@ public partial class RLEnemyCombatAgent
         {
             Vector3 toTarget = _currentTarget.position - transform.position;
             float combatRange = Mathf.Max(GetCombatRange(), 0.01f);
-            if (_targetDamageable != null) _targetHpKnown = _targetDamageable.CurrentHealth;
 
             sensor.AddObservation(transform.InverseTransformDirection(toTarget.normalized));
             sensor.AddObservation(Mathf.Clamp01(toTarget.magnitude / detectionRange));

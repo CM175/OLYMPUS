@@ -145,7 +145,6 @@ public partial class RLEnemyCombatAgent
         _lastTargetPosition = target.position;
         _targetDamageable.OnDamageReceived += HandleTargetDamageTaken;
         _targetDamageable.OnDied += HandleTargetDeath;
-        _targetHpKnown = _targetDamageable.CurrentHealth;
         _trainingDummy = target.TryGetComponent<EnemyHealth>(out var dummyHealth) && dummyHealth.isTrainingDummy ? dummyHealth : null;
     }
 

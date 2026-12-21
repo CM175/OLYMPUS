@@ -34,7 +34,7 @@ public class HeroManager : MonoBehaviour
 
     void Start()
     {
-        if (heroPrefab != null)
+        if (heroPrefab != null && currentHero == null)
             LoadHero(heroPrefab);
     }
 
@@ -62,10 +62,8 @@ public class HeroManager : MonoBehaviour
 
         GiveCameraToAbilities();
         InitializeUltimate();
+        GetComponent<CombatHealth>()?.OnHeroLoaded(currentHero);
         InitializePassive();
-
-        GetComponent<PlayerHealth>()?.OnHeroLoaded(currentHero);
-        GetComponent<EnemyHealth>()?.OnHeroLoaded(currentHero);
 
         OnHeroLoaded?.Invoke(currentHero);
 
@@ -131,12 +129,11 @@ public class HeroManager : MonoBehaviour
 
     private void InitializeUltimate()
     {
-        if (_abilityManager.ultimateAbility == null) return;
-        PlayerStats stats = GetComponent<PlayerStats>();
-        if (stats != null)
-        {
+        var stats = GetComponent<PlayerStats>();
+        if (_abilityManager.ultimateAbility != null)
             _abilityManager.ultimateAbility.Initialize(stats);
-        }
+        else
+            stats.BindUltimate(null);
     }
 
     private void InitializePassive()

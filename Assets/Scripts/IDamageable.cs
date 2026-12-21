@@ -13,8 +13,10 @@ public interface IDamageable
     int CurrentHealth { get; }
     int MaxHealth { get; }
 
-    // Event fired whenever damage is dealt: (int amount, GameObject attacker)
+    // Actual HP removed, after mitigation and excluding overkill.
     event Action<int, GameObject> OnDamageReceived;
+    // Raw damage prevented by immunity or reduction, before clamping to remaining HP.
+    event Action<int, GameObject> OnDamageMitigated;
     // Event fired whenever entity dies: (GameObject killer)
     event Action<GameObject> OnDied;
 

@@ -23,7 +23,7 @@ public class AbilityHUD : MonoBehaviour
     // New charge-based logic for the Ultimate
     public void UpdateCharge(float current, float max)
     {
-        float fraction = Mathf.Clamp01(current / max);
+        float fraction = max > 0f ? Mathf.Clamp01(current / max) : 0f;
         
         // Invert fill: the overlay represents the "missing" charge
         overlay.gameObject.SetActive(fraction < 1.0f);

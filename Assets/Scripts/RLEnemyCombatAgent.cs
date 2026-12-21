@@ -160,8 +160,6 @@ public partial class RLEnemyCombatAgent : Agent
 
     private float _strafeSide = 1f;
     private float _nextNavTime;
-    private int _selfHpKnown;
-    private int _targetHpKnown;
     private int _lastEndFrame = -1;
     private bool _hasPrevPotential;
     private float _prevPotential;
@@ -172,8 +170,6 @@ public partial class RLEnemyCombatAgent : Agent
     private bool _isTrainingDead;
 
     public bool IsTrainingDead => _isTrainingDead;
-
-    private PlayerHealth _selfPlayerHealth;
 
     // False between a match ending and the next one starting; rewards booked in that window leak into the next episode.
     private bool MatchLive => _arena == null || _arena.MatchManager == null || _arena.MatchManager.IsMatchActive;
@@ -231,10 +227,9 @@ public partial class RLEnemyCombatAgent : Agent
         if (_selfDamageable != null)
         {
             _selfDamageable.OnDamageReceived += HandleSelfDamageTaken;
+            _selfDamageable.OnDamageMitigated += HandleSelfDamageMitigated;
             _selfDamageable.OnDied += HandleSelfDeath;
         }
-        _selfPlayerHealth = _selfDamageable as PlayerHealth;
-        if (_selfPlayerHealth != null) _selfPlayerHealth.OnDamageMitigated += HandleSelfDamageMitigated;
 
         CacheSpawnPosition();   // Awake already cached it; don't overwrite a pose set via SetSpawnPoint
         // The TrainingMatchManager ends both agents together at match end.
@@ -276,9 +271,6 @@ public partial class RLEnemyCombatAgent : Agent
 
         if (TryGetComponent<EnemyHealth>(out var health))
             health.ResetHealth();
-
-        if (_selfDamageable != null)
-            _selfHpKnown = _selfDamageable.CurrentHealth;
 
         Vector3 spawnPosition = trainingSpawnPoint != null ? trainingSpawnPoint.position : _initialSpawnPosition;
         Quaternion spawnRotation = trainingSpawnPoint != null ? trainingSpawnPoint.rotation : _initialSpawnRotation;
@@ -407,9 +399,6 @@ public partial class RLEnemyCombatAgent : Agent
             }
         }
 
-        if (_selfDamageable != null)
-            _selfHpKnown = _selfDamageable.CurrentHealth;
-
         if (defaultObjective != null && defaultObjective.TryGetComponent<CapturePoint>(out var point))
             _lastObservedControl = point.controllingTeam;
 
@@ -417,7 +406,7 @@ public partial class RLEnemyCombatAgent : Agent
     }
 
     // EndEpisode() runs OnEpisodeBegin immediately, i.e. BEFORE the arena rerolls heroes. Call this after a hero swap
-    // so health, cooldown state and known-HP bookkeeping match the new hero.
+    // so health, cooldown state and heal tracking match the new hero.
     public void ResyncAfterHeroChange()
     {
         _lastHealCheckHp = -1;
@@ -432,8 +421,6 @@ public partial class RLEnemyCombatAgent : Agent
         }
         if (TryGetComponent<EnemyHealth>(out var health))
             health.ResetHealth();
-        if (_selfDamageable != null)
-            _selfHpKnown = _selfDamageable.CurrentHealth;
         _hasPrevPotential = false;
     }
 
@@ -442,9 +429,9 @@ public partial class RLEnemyCombatAgent : Agent
         if (_selfDamageable != null)
         {
             _selfDamageable.OnDamageReceived -= HandleSelfDamageTaken;
+            _selfDamageable.OnDamageMitigated -= HandleSelfDamageMitigated;
             _selfDamageable.OnDied -= HandleSelfDeath;
         }
-        if (_selfPlayerHealth != null) _selfPlayerHealth.OnDamageMitigated -= HandleSelfDamageMitigated;
         UnsubscribeFromTarget();
     }
 }

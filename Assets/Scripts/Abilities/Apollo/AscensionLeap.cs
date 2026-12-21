@@ -17,7 +17,7 @@ public class AscensionLeap : Ability
         {
             Vector3 jumpVector = Vector3.up * upwardForce + playerCamera.transform.forward * forwardForce;
             movement.ApplyImpulseForce(jumpVector);
-            health?.HealOverTime(healAmount, healDuration); // Apply brief invincibility during leap
+            health?.HealOverTime(healAmount, healDuration, Owner);
         }
 
         if (vfxPrefab != null)

@@ -1,28 +1,27 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class HymnOfRadiance : Ability
 {
     public float burstRadius = 8f;
     public int healAmount = 50;
-    public float healOrDamageDuration =1.5f; 
+    public float healOrDamageDuration = 1.5f;
+    private readonly HashSet<Transform> _seen = new();
 
     protected override void Activate()
     {
-        //Debug.Log($"Activating hymn of radiance");
-        Vector3 origin = transform.root.position;
-        Collider[] targets = AbilityPhysics.OverlapSphere(origin, burstRadius);
+        GameObject owner = Owner;
+        Vector3 origin = owner.transform.position;
+        var myTeam = owner.GetComponent<TeamMember>();
 
-        foreach (var target in targets)
+        _seen.Clear();
+        foreach (var target in AbilityPhysics.OverlapSphere(origin, burstRadius))
         {
             Transform targetRoot = target.transform.root;
-            
-            var myTeam = transform.root.GetComponent<TeamMember>();
-            
-            if (myTeam != null && !myTeam.IsEnemy(targetRoot.gameObject))
-            {
-                var pHealth = targetRoot.GetComponent<IDamageable>();
-                pHealth?.HealOverTime(healAmount, healOrDamageDuration);
-            }
+            if (!_seen.Add(targetRoot) || myTeam == null ||
+                !targetRoot.TryGetComponent<TeamMember>(out var team) || team.team != myTeam.team) continue;
+
+            targetRoot.GetComponent<IDamageable>()?.HealOverTime(healAmount, healOrDamageDuration, owner);
         }
 
         if (vfxPrefab != null)

@@ -1,17 +1,19 @@
 using System;
 using UnityEngine;
 
-public struct DamageContext : IDisposable
+public readonly struct DamageContext : IDisposable
 {
+    private readonly GameObject _previous;
     public static GameObject CurrentAttacker { get; private set; }
 
     public DamageContext(GameObject attacker)
     {
+        _previous = CurrentAttacker;
         CurrentAttacker = attacker;
     }
 
     public void Dispose()
     {
-        CurrentAttacker = null;
+        CurrentAttacker = _previous;
     }
 }

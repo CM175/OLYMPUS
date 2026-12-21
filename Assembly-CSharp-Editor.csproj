@@ -52,7 +52,9 @@
     <Analyzer Include="C:\Users\Corym\Projects\OLYMPUS\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets\Editor\ZeusHeroGenerator.cs" />
     <Compile Include="Assets\Styx\Editor\StyxTools.cs" />
+    <Compile Include="Assets\Editor\CombatHealthTests.cs" />
     <Compile Include="Assets\Editor\OlympusVFXGenerator.cs" />
     <Compile Include="Assets\OlympusDawn\Editor\DawnTools.cs" />
   </ItemGroup>
