@@ -111,6 +111,9 @@ public class MatchManager : MonoBehaviour
             eHealth.team = team;
         }
 
+        if (aiRoot.TryGetComponent<RLEnemyCombatAgent>(out var policy))
+            policy.SetMatchRoster(characterDatabase);
+
         var teamConfig = aiRoot.GetComponent<TeamMember>();
         teamConfig.team = team;
 

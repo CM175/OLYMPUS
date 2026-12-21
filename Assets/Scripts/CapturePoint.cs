@@ -26,9 +26,18 @@ public class CapturePoint : MonoBehaviour
     public bool isOvertime = false;
     public bool isGameOver = false;
 
+    private readonly Dictionary<TeamMember, HashSet<Collider>> _contacts = new();
     private readonly HashSet<TeamMember> teamAPlayers = new();
     private readonly HashSet<TeamMember> teamBPlayers = new();
     private float overtimeFuseTimer = 0f;
+    // The most recent simulation tick, shared by observation and reward code.
+    public Team? AdvancingTeam { get; private set; }
+
+    public bool IsOccupant(TeamMember member)
+    {
+        if (member == null) return false;
+        return (member.team == Team.TeamA ? teamAPlayers : teamBPlayers).Contains(member);
+    }
 
     private void Awake()
     {
@@ -43,6 +52,9 @@ public class CapturePoint : MonoBehaviour
     {
         if (other.transform.root.TryGetComponent<TeamMember>(out var member))
         {
+            if (!_contacts.TryGetValue(member, out var contacts))
+                _contacts.Add(member, contacts = new HashSet<Collider>());
+            contacts.Add(other);
             if (member.team == Team.TeamA) teamAPlayers.Add(member);
             else if (member.team == Team.TeamB) teamBPlayers.Add(member);
         }
@@ -52,6 +64,13 @@ public class CapturePoint : MonoBehaviour
     {
         if (other.transform.root.TryGetComponent<TeamMember>(out var member))
         {
+            if (_contacts.TryGetValue(member, out var contacts))
+            {
+                contacts.Remove(other);
+                contacts.RemoveWhere(IsInactive);
+                if (contacts.Count > 0) return;
+                _contacts.Remove(member);
+            }
             if (member.team == Team.TeamA) teamAPlayers.Remove(member);
             else if (member.team == Team.TeamB) teamBPlayers.Remove(member);
         }
@@ -73,21 +92,36 @@ public class CapturePoint : MonoBehaviour
         teamBPlayers.RemoveWhere(IsInvalidCaptureMember);
     }
 
+    private static bool IsInactive(Collider c)
+        => c == null || !c.enabled || !c.gameObject.activeInHierarchy;
+
     private bool IsInvalidCaptureMember(TeamMember member)
     {
-        if (member == null || !member.gameObject.activeInHierarchy) return true;
-        return member.TryGetComponent<EnemyHealth>(out var health) && health.IsDead;
+        if (!_contacts.TryGetValue(member, out var contacts)) return true;
+        contacts.RemoveWhere(IsInactive);
+        if (member != null && member.gameObject.activeInHierarchy && contacts.Count > 0
+            && (!member.TryGetComponent<IDamageable>(out var health) || !health.IsDead))
+            return false;
+        _contacts.Remove(member);
+        return true;
     }
 
     private void EvaluateCaptureLogic()
     {
+        AdvancingTeam = null;
         int countA = teamAPlayers.Count;
         int countB = teamBPlayers.Count;
         isContested = countA > 0 && countB > 0;
         if (isContested) return;
 
-        if (countA > 0) ProcessCaptureTick(Team.TeamA, countA);
-        else if (countB > 0) ProcessCaptureTick(Team.TeamB, countB);
+        if (countA > 0 || countB > 0)
+        {
+            var team = countA > 0 ? Team.TeamA : Team.TeamB;
+            float before = captureProgress;
+            bool neutral = controllingTeam == PointOwner.Neutral;
+            ProcessCaptureTick(team, countA + countB);
+            if (neutral && captureProgress > before) AdvancingTeam = team;
+        }
         else if (controllingTeam != PointOwner.Neutral)
         {
             if (captureProgress < 100f)
@@ -212,6 +246,8 @@ public class CapturePoint : MonoBehaviour
     /// <summary>Called by TrainingArena between matches. Keeps current trigger occupants tracked.</summary>
     public void ResetForTraining()
     {
+        isGameOver = false;
+        AdvancingTeam = null;
         controllingTeam = PointOwner.Neutral;
         currentChallenger = Team.TeamA;
         captureProgress = 0f;

@@ -20,7 +20,10 @@ public class ShadowStep : Ability, IInitializable
     private IMovementController _movementController;
     private IDamageable _healthComponent;
     
-    private int _originalLayer;
+    private float _savedSpeed;
+    private bool _wasInvincible;
+    private readonly System.Collections.Generic.Dictionary<GameObject, int> _layers = new();
+    private readonly System.Collections.Generic.List<MeshRenderer> _hidden = new();
     private int _shadowRealmLayer;
     private bool _isInShadowRealm = false;
 
@@ -30,7 +33,6 @@ public class ShadowStep : Ability, IInitializable
         _movementController = playerRoot.GetComponent<IMovementController>();
         _healthComponent = playerRoot.GetComponent<IDamageable>();
         
-        _originalLayer = _rootTransform.gameObject.layer;
         _shadowRealmLayer = LayerMask.NameToLayer("ShadowRealm");
     }
 
@@ -47,6 +49,8 @@ public class ShadowStep : Ability, IInitializable
     private IEnumerator ShadowRealmRoutine()
     {
         _isInShadowRealm = true;
+        _savedSpeed = _movementController.SpeedMultiplier;
+        _wasInvincible = _healthComponent != null && _healthComponent.IsInvincible;
         
         // 1. Grant invulnerability
         if (_healthComponent != null)
@@ -72,43 +76,51 @@ public class ShadowStep : Ability, IInitializable
         }
 
         // 4. Hide mesh
-        SetHadesMeshVisibility(false);
+        foreach (var mesh in _rootTransform.GetComponentsInChildren<MeshRenderer>())
+        {
+            if (!mesh.enabled || mesh.gameObject == _rootTransform.gameObject) continue;
+            _hidden.Add(mesh);
+            mesh.enabled = false;
+        }
 
         // 5. Apply movement speed multiplier
-        float originalSpeedMultiplier = _movementController.SpeedMultiplier;
-        _movementController.SpeedMultiplier = originalSpeedMultiplier * shadowSpeedMultiplier;
+        _movementController.SpeedMultiplier = _savedSpeed * shadowSpeedMultiplier;
 
         // Clean and simple timer using WaitForSeconds
         yield return new WaitForSeconds(realmDuration);
 
-        // Restore speed before emerging
-        if (_movementController != null)
-        {
-            _movementController.SpeedMultiplier = originalSpeedMultiplier;
-        }
-
+        RestoreState();
         ExecuteEmerge();
         StartCooldown();
     }
 
-    private void ExecuteEmerge()
+    public override void Cancel()
+    {
+        RestoreState();
+        base.Cancel();
+    }
+
+    private void OnDisable()
+    {
+        if (_isInShadowRealm && _rootTransform != null) Cancel();
+    }
+
+    private void RestoreState()
     {
         if (!_isInShadowRealm) return;
         _isInShadowRealm = false;
+        foreach (var pair in _layers)
+            if (pair.Key != null) pair.Key.layer = pair.Value;
+        _layers.Clear();
+        foreach (var mesh in _hidden)
+            if (mesh != null) mesh.enabled = true;
+        _hidden.Clear();
+        if (_movementController != null) _movementController.SpeedMultiplier = _savedSpeed;
+        if (_healthComponent != null) _healthComponent.IsInvincible = _wasInvincible;
+    }
 
-        // 1. Restore original layer and visibility
-        if (_shadowRealmLayer != -1)
-        {
-            SetLayerRecursively(_rootTransform.gameObject, _originalLayer);
-        }
-        SetHadesMeshVisibility(true);
-
-        // 2. Remove invulnerability
-        if (_healthComponent != null)
-        {
-            _healthComponent.IsInvincible = false;
-        }
-
+    private void ExecuteEmerge()
+    {
         Vector3 emergePos = _rootTransform.position;
 
         // 3. Play emerge visual
@@ -150,6 +162,7 @@ public class ShadowStep : Ability, IInitializable
 
     private void SetLayerRecursively(GameObject obj, int newLayer)
     {
+        _layers[obj] = obj.layer;
         obj.layer = newLayer;
         foreach (Transform child in obj.transform)
         {
@@ -157,15 +170,4 @@ public class ShadowStep : Ability, IInitializable
         }
     }
 
-    private void SetHadesMeshVisibility(bool isVisible)
-    {
-        MeshRenderer[] renderers = _rootTransform.GetComponentsInChildren<MeshRenderer>();
-        foreach (var r in renderers)
-        {
-            if (r.gameObject != _rootTransform.gameObject)
-            {
-                r.enabled = isVisible;
-            }
-        }
-    }
 }

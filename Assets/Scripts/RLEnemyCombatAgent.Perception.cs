@@ -64,6 +64,7 @@ public partial class RLEnemyCombatAgent
             Debug.LogWarning($"{name}: overlap buffer full ({hitCount}); the opponent may be missed. Space arenas further apart or raise the buffer size.", this);
 
         bool hasObjective = defaultObjective != null;
+        var point = hasObjective ? defaultObjective.GetComponent<CapturePoint>() : null;
         float radius = GetObjectiveRadius();
 
         for (int c = 0; c < hitCount; c++)
@@ -83,7 +84,8 @@ public partial class RLEnemyCombatAgent
             bool ally = !enemy && root.GetComponent<TeamMember>() != null;
             if (!enemy && !ally) continue;
             if (enemy && !IsTargetVisible(root)) continue;
-            bool onPoint = hasObjective && FlatDistance(root.position, defaultObjective.position) <= radius;
+            bool onPoint = point != null ? point.IsOccupant(root.GetComponent<TeamMember>())
+                : hasObjective && FlatDistance(root.position, defaultObjective.position) <= radius;
             if (ally)
             {
                 _alliesNearby++;

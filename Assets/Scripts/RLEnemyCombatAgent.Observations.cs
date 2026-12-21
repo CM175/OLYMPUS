@@ -116,7 +116,6 @@ public partial class RLEnemyCombatAgent
             sensor.AddObservation(1f);
             sensor.AddObservation(0f);
             sensor.AddObservation(0f);
-            sensor.AddObservation(0f);   // keep size at 6 to match the objective branch
         }
 
         // 4. Nearest NavMesh edge (3 values): lets the policy learn not to get knocked or dashed off the map
@@ -124,9 +123,17 @@ public partial class RLEnemyCombatAgent
 
         // 5. Objective context (2): are we on the point, and is our team's capture progress rising
         bool pushing = false;
-        if (defaultObjective != null && _teamMember != null && defaultObjective.TryGetComponent<CapturePoint>(out var cp))
-            pushing = cp.captureProgress > 0f && cp.currentChallenger == _teamMember.team;
-        sensor.AddObservation(IsOnPoint() ? 1f : 0f);
+        bool onPoint;
+        if (defaultObjective != null && defaultObjective.TryGetComponent<CapturePoint>(out var cp))
+        {
+            onPoint = cp.IsOccupant(_teamMember);
+            pushing = _teamMember != null && cp.AdvancingTeam == _teamMember.team;
+        }
+        else
+        {
+            onPoint = defaultObjective != null && IsOnPoint();
+        }
+        sensor.AddObservation(onPoint ? 1f : 0f);
         sensor.AddObservation(pushing ? 1f : 0f);
 
         // 6. Team context (4), limited to detectionRange: allies / enemies nearby and on the point
@@ -144,6 +151,7 @@ public partial class RLEnemyCombatAgent
 
     private void AddCandidateObservations(VectorSensor sensor)
     {
+        var point = defaultObjective != null ? defaultObjective.GetComponent<CapturePoint>() : null;
         float radius = GetObjectiveRadius();
         for (int i = 0; i < TargetSlots; i++)
         {
@@ -162,7 +170,9 @@ public partial class RLEnemyCombatAgent
                 sensor.AddObservation(hp);
                 sensor.AddObservation(c.los ? 1f : 0f);
                 sensor.AddObservation(Mathf.Clamp01(objDist / ObjectiveShapingRange));  // how far the enemy is from the point
-                sensor.AddObservation(objDist <= radius ? 1f : 0f);                     // enemy is contesting the point
+                bool onPoint = point != null ? point.IsOccupant(c.root.GetComponent<TeamMember>())
+                    : defaultObjective != null && objDist <= radius;
+                sensor.AddObservation(onPoint ? 1f : 0f);
                 sensor.AddObservation(c.root == _currentTarget ? 1f : 0f);              // currently focused
             }
             else
@@ -191,8 +201,9 @@ public partial class RLEnemyCombatAgent
 
     private int GetHeroIndex(HeroManager hm)
     {
-        if (hm == null || hm.currentHero == null || _arena == null || _arena.characterDatabase == null) return -1;
-        var heroes = _arena.characterDatabase.GetAllHeroes();
+        var roster = _arena != null ? _arena.characterDatabase : _matchRoster;
+        if (hm == null || hm.currentHero == null || roster == null) return -1;
+        var heroes = roster.GetAllHeroes();
         if (heroes.Count > HeroSlots && !_warnedHeroOverflow)
         {
             _warnedHeroOverflow = true;

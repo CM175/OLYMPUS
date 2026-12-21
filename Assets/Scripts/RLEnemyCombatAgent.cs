@@ -166,6 +166,7 @@ public partial class RLEnemyCombatAgent : Agent
     private bool _hasPrevPotential;
     private float _prevPotential;
     private TrainingArena _arena;
+    private CharacterDatabase _matchRoster;
     private bool _primaryHeld;
     private float _primaryHeldSince;
     private bool _isTrainingDead;
@@ -306,7 +307,7 @@ public partial class RLEnemyCombatAgent : Agent
 
     private void Update()
     {
-        if (_isTrainingDead) return;
+        if (_isTrainingDead || !MatchLive) return;
 
         UpdatePrimaryHold();
         RefreshPerception();
@@ -347,6 +348,8 @@ public partial class RLEnemyCombatAgent : Agent
         if (!ok)
             Debug.LogError($"{name}: discrete branch sizes must be {{ {string.Join(", ", ExpectedBranchSizes)} }} (aim, combat, move, intent, target).", this);
     }
+
+    public void SetMatchRoster(CharacterDatabase roster) => _matchRoster = roster;
 
     public void SetArena(TrainingArena arena)
     {
@@ -418,9 +421,15 @@ public partial class RLEnemyCombatAgent : Agent
     public void ResyncAfterHeroChange()
     {
         _lastHealCheckHp = -1;
+        _lastObservedControl = PointOwner.Neutral;
         ReleasePrimary();
         if (_abilityManager != null)
             _abilityManager.InterruptAllAbilities();
+        if (_arena != null && TryGetComponent<PlayerStats>(out var stats))
+        {
+            stats.currentUltimateCharge = 0f;
+            stats.DamageMultiplier = 1f;
+        }
         if (TryGetComponent<EnemyHealth>(out var health))
             health.ResetHealth();
         if (_selfDamageable != null)

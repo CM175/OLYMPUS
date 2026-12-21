@@ -17,7 +17,6 @@ public class TidalWaveProjectile : BaseProjectile
     {
         base.Start();
         piercesTargets = true;
-        InitializeMovement();
     }
 
     protected override void OnImpact(Collider other)

@@ -13,10 +13,12 @@ public class HeroManager : MonoBehaviour
     public event System.Action<Hero> OnHeroLoaded;
 
     private AbilityManager _abilityManager;
+    private Vector3 _cameraBaseLocalPosition;
 
     private void Awake()
     {
         _abilityManager = GetComponent<AbilityManager>();
+        if (playerCamera != null) _cameraBaseLocalPosition = playerCamera.transform.localPosition;
         
         if (GetComponent<RLEnemyCombatAgent>() != null || GetComponent<PlayerController>() == null)
         {
@@ -47,8 +49,8 @@ public class HeroManager : MonoBehaviour
         if (currentHero != null && currentHero.gameObject.scene.IsValid())
             Destroy(currentHero.gameObject);
 
-        currentHero = Instantiate(prefab, transform.position, transform.rotation);
-        currentHero.transform.SetParent(transform);
+        // DamageProxy.Awake needs the final root on the first frame.
+        currentHero = Instantiate(prefab, transform.position, transform.rotation, transform);
 
         PositionCameraToHead();
 
@@ -163,8 +165,9 @@ public class HeroManager : MonoBehaviour
             }
             // Place at ~70% of total model height (approximate eye level)
             float eyeY = Mathf.Lerp(bounds.min.y, bounds.max.y, 0.7f);
+            // Apply the offset once in the local frame, including after rerolls.
+            playerCamera.transform.localPosition = _cameraBaseLocalPosition + Vector3.forward * 0.2f;
             Vector3 targetPos = playerCamera.transform.position;
-            targetPos.z += 0.2f;
             targetPos.y = eyeY;
             playerCamera.transform.position = targetPos;
         }

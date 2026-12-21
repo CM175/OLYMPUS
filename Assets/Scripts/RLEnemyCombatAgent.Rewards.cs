@@ -49,8 +49,7 @@ public partial class RLEnemyCombatAgent
 
         float dt = Time.deltaTime;
         PointOwner myOwner = OwnerFor(_teamMember.team);
-        bool owned = capPoint.controllingTeam == myOwner;
-        bool onPoint = IsOnPoint();
+        bool onPoint = capPoint.IsOccupant(_teamMember);
         bool needsUs = ObjectiveNeedsUs(capPoint);
 
         _epTime += dt;
@@ -66,7 +65,7 @@ public partial class RLEnemyCombatAgent
         {
             // No pay for idling on a point that is already ours and uncontested.
             if (needsUs) AddReward(objectivePresenceReward * dt);
-            if (!owned && capPoint.captureProgress > 0f && capPoint.currentChallenger == _teamMember.team)
+            if (capPoint.AdvancingTeam == _teamMember.team)
                 AddReward(objectiveCaptureProgressReward * dt);
         }
 
@@ -268,7 +267,9 @@ public partial class RLEnemyCombatAgent
     {
         if (!winner.HasValue) return;
         bool won = _teamMember != null && _teamMember.team == winner.Value;
-        Academy.Instance.StatsRecorder.Add("Match/Win", won ? 1f : 0f);   // TensorBoard mean = win rate
+        // Logging both sides to one series would make every result average 0.5.
+        if (_teamMember != null)
+            Academy.Instance.StatsRecorder.Add($"Match/{_teamMember.team}/Win", won ? 1f : 0f);
         AddReward(won ? winRewardValue : lossRewardValue);
     }
 

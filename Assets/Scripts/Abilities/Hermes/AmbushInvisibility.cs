@@ -66,8 +66,13 @@ public class AmbushInvisibility : Ability, IInitializable
     public void BreakStealth()
     {
         if (!_isInvisible) return;
-        StopAllCoroutines();
-        EndVanish();
+        Cancel();
+    }
+
+    public override void Cancel()
+    {
+        if (_isInvisible) EndVanish();
+        base.Cancel();
     }
 
     private void EndVanish()

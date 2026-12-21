@@ -39,6 +39,7 @@ public partial class RLEnemyCombatAgent
     private void MaskAbilitySlot(IDiscreteActionMask actionMask, int actionIndex, Ability ability, bool exclusiveLocked)
     {
         bool unavailable = ability == null || exclusiveLocked || (actionIndex != 1 && (ability.IsOnCooldown() || ability.isExecuting));   // slot 1 = "hold attack": stays selectable while cooling down
+        if (ability is Ultimate ultimate && !ultimate.IsReady()) unavailable = true;
         if (unavailable)
             actionMask.SetActionEnabled(1, actionIndex, false);
     }
@@ -51,7 +52,7 @@ public partial class RLEnemyCombatAgent
 
     public override void OnActionReceived(ActionBuffers actions)
     {
-        if (_isTrainingDead) return;
+        if (_isTrainingDead || !MatchLive) return;
 
         TrackDecision();
 
