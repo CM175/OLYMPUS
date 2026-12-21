@@ -14,6 +14,7 @@ public abstract class Ultimate : Ability
     {
         playerStats = stats;
         playerStats.maxUltimateCharge = cost;
+        playerStats.ultimate = this;
     }
 
     // ── Readiness check ──────────────────────────────────────────────────────
