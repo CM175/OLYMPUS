@@ -62,6 +62,10 @@ MonoBehaviour:
   searchMask:
     serializedVersion: 2
     m_Bits: 256
+  groundLayer:
+    serializedVersion: 2
+    m_Bits: 0
+  checkDistance: 1
 --- !u!54 &5687011606432237170
 Rigidbody:
   m_ObjectHideFlags: 0

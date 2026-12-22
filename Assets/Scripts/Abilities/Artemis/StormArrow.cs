@@ -17,11 +17,10 @@ public class StormArrow : BaseProjectile
         // Scale stats based on bow charge
         damage = Mathf.RoundToInt(Mathf.Lerp(minDamage, maxDamage, chargeRatio));
         speed = Mathf.Lerp(minSpeed, maxSpeed, chargeRatio);
-        gravityScale = Mathf.Lerp(1.5f, 0.2f, chargeRatio);
 
         if (rb == null) rb = GetComponent<Rigidbody>();
         
-        rb.useGravity = gravityScale > 0;
+        rb.useGravity = true;
         rb.linearVelocity = transform.forward * speed; 
     }
     

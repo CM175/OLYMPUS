@@ -7186,6 +7186,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 771586564014173468, guid: 6f9d557d58e6ea84b94c6341ffa5e01a, type: 3}
+      propertyPath: m_Size.y
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 868267545810252049, guid: 6f9d557d58e6ea84b94c6341ffa5e01a, type: 3}
       propertyPath: m_Name
       value: KillZone
