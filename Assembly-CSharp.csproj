@@ -73,8 +73,8 @@
     <Compile Include="Assets\Scripts\MouseLook.cs" />
     <Compile Include="Assets\Scripts\HealthEffectSchedule.cs" />
     <Compile Include="Assets\OlympusDawn\DawnGeometry.cs" />
-    <Compile Include="Assets\Scripts\RLEnemyCombatAgent.Diagnostics.cs" />
     <Compile Include="Assets\OlympusDawn\DawnInterface.cs" />
+    <Compile Include="Assets\Scripts\RLEnemyCombatAgent.Diagnostics.cs" />
     <Compile Include="Assets\Scripts\PlayerHealth.cs" />
     <Compile Include="Assets\Scripts\Abilities\Achillies\HoplonGuard.cs" />
     <Compile Include="Assets\Scripts\Abilities\Poseidon\TidalWave.cs" />
@@ -170,8 +170,8 @@
     <Compile Include="Assets\Scripts\RLEnemyCombatAgent.Actions.cs" />
     <Compile Include="Assets\Scripts\Abilities\Artemis\MoonlightTrapAbility.cs" />
     <Compile Include="Assets\Scripts\TeamOutlineVisuals.cs" />
-    <Compile Include="Assets\Scripts\CharacterDatabase.cs" />
     <Compile Include="Assets\OlympusDawn\DawnArsenal.cs" />
+    <Compile Include="Assets\Scripts\CharacterDatabase.cs" />
     <Compile Include="Assets\Scripts\ShotBarrier.cs" />
     <Compile Include="Assets\Scripts\CombatHealth.cs" />
     <Compile Include="Assets\Styx\StyxPlan.cs" />

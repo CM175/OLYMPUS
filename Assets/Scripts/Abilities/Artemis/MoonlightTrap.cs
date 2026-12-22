@@ -15,24 +15,37 @@ public class MoonlightTrap : BaseProjectile
 
     protected override void Start()
     {
-        groundLayer = LayerMask.NameToLayer("Ground");
+        groundLayer = LayerMask.GetMask("Ground");
         base.Start();
+    }
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        if (_isArmed) return;
+
+        if (collision.gameObject.layer != LayerMask.NameToLayer("Ground"))
+            return;
+
+        foreach (ContactPoint contact in collision.contacts)
+        {
+            if (Vector3.Dot(contact.normal, Vector3.up) > 0.7f)
+            {
+                ArmTrap();
+                return;
+            }
+        }
     }
 
     protected override void OnImpact(Collider other)
     {
-        // Check if we hit the ground/environment to set up the trap trap layout
-        if (other.gameObject.layer == groundLayer && IsGrounded())
-        {
-            ArmTrap();
-        }
+        
     }
 
     private void ArmTrap()
     {
         if (_isArmed) return;
         _isArmed = true;
-
+        GetComponent<Collider>().isTrigger = true;
         if (rb != null)
         {
             rb.linearVelocity = Vector3.zero;
@@ -100,16 +113,11 @@ public class MoonlightTrap : BaseProjectile
         return true;
     }
 
-    bool IsGrounded()
-    {
-        return Physics.Raycast(transform.position+Vector3.up * 0.25f, Vector3.down, checkDistance, groundLayer);
-        
-    }
 
     private void OnDrawGizmos()
     {
         Gizmos.color = Color.cyan;
         Gizmos.DrawWireSphere(transform.position , triggerRadius);
-        Gizmos.DrawRay(transform.position+Vector3.up *0.25f, Vector3.down * checkDistance);
+        Gizmos.DrawRay(transform.position, Vector3.down * checkDistance);
     }
 }
