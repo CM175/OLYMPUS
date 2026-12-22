@@ -73,6 +73,7 @@ public class ShieldBash : Ability, IInitializable
 
             if (closest != null)
             {
+                Debug.Log($"ShieldBash hit {closest.name} at distance {nearest}");
                 Transform other = closest.transform.root;
                 var target = other.GetComponent<IDamageable>() ?? closest.GetComponent<IDamageable>();
                 if (target != null && (myTeam == null || myTeam.IsEnemy(other.gameObject)))
@@ -96,5 +97,14 @@ public class ShieldBash : Ability, IInitializable
     private void OnDisable()
     {
         if (isExecuting) Cancel();
+    }
+
+    private void OnDrawGizmos()
+    {
+        Transform root = transform.root; 
+
+        Gizmos.color = Color.yellow;
+        Vector3 shield = root.position + Vector3.up + root.forward * 0.5f;
+        Gizmos.DrawWireSphere(shield, hitSweepRadius);
     }
 }

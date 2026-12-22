@@ -81,11 +81,11 @@ MonoBehaviour:
   vfxPrefab: {fileID: 903016634479619544, guid: d60f0c9cfeb520e49a4d4584575934ea, type: 3}
   sprite: {fileID: 0}
   exclusiveState: 1
-  bashRange: 2.5
-  bashRadius: 1
-  damage: 45
-  stunDuration: 0.8
-  minDotProduct: 0.5
+  dashSpeed: 20
+  dashDuration: 0.3
+  hitSweepRadius: 0.75
+  damage: 70
+  stunDuration: 10
 --- !u!114 &2332108503570882413
 MonoBehaviour:
   m_ObjectHideFlags: 0
