@@ -1,5 +1,4 @@
 // Ability rewards: per-ability reward windows, role-based settlement, damage and mitigation credit.
-// Partial class split from the original RLEnemyCombatAgent.cs; behaviour is unchanged.
 
 using UnityEngine;
 using Unity.MLAgents;
@@ -33,7 +32,7 @@ public partial class RLEnemyCombatAgent
     private float CurrentRangePotential()
     {
         if (_currentTarget == null) return 0f;
-        float ideal = GetCombatRange() * 0.7f;
+        float ideal = _abilityManager.primaryAttack ? _abilityManager.primaryAttack.PreferredRange : GetCombatRange() * .7f;
         return -Mathf.Abs(Vector3.Distance(transform.position, _currentTarget.position) - ideal) / detectionRange;
     }
 
@@ -79,7 +78,9 @@ public partial class RLEnemyCombatAgent
         w.role = role;
         w.settings = cfg;
         w.openedAt = Time.time;
-        w.end = Time.time + Mathf.Max(0.1f, cfg.window);
+        float duration = ability is LightningBarrier storm ? storm.duration :
+            ability is HoplonGuard guard ? guard.duration : cfg.window;
+        w.end = Time.time + Mathf.Max(0.1f, duration);
         w.damage = w.mitigated = w.damageTaken = w.mitigationPaid = 0f;
         w.startHpFrac = _selfDamageable != null
             ? _selfDamageable.CurrentHealth / (float)Mathf.Max(1, _selfDamageable.MaxHealth)
@@ -172,25 +173,23 @@ public partial class RLEnemyCombatAgent
     }
 
     // Every hit landed on the current target. Pays the role's damage bonus to the window(s) that own the hit.
-    private void CreditAbilityDamage(float fraction)
+    private void CreditAbilityDamage(float fraction, Ability dealer)
     {
         if (!useAbilityRewards || _windows.Count == 0) return;
-        Ability dealer = Ability.CurrentDealer;
-        bool credited = false;
-        AbilityWindow latest = null;
+
+
+
         for (int i = 0; i < _windows.Count; i++)
         {
             AbilityWindow w = _windows[i];
             if (Time.time > w.end) continue;
-            if (latest == null || w.openedAt >= latest.openedAt) latest = w;
+
             if ((dealer != null && w.ability == dealer) || w.role == AbilityRole.Buff)
             {
                 ApplyDamageCredit(w, fraction);
-                credited = true;
+
             }
         }
-        // Unknown damage source: fall back to the most recently opened window, as before.
-        if (!credited && dealer == null && latest != null) ApplyDamageCredit(latest, fraction);
     }
 
     private void ApplyDamageCredit(AbilityWindow w, float fraction)
@@ -200,6 +199,24 @@ public partial class RLEnemyCombatAgent
     }
 
     // Credited to the most recently opened defensive/buff/utility window, paid immediately, capped per use.
+    public void RecordBlock(int stopped, bool protectedAlly, bool ultimate)
+    {
+        if (!MatchLive || _isTrainingDead || stopped <= 0) return;
+        _blockedDamage += stopped;
+        if (!useAbilityRewards) return;
+        for (int i = _windows.Count - 1; i >= 0; --i)
+        {
+            var w = _windows[i];
+            if (w.role != AbilityRole.Defensive || w.end < Time.time) continue;
+            w.mitigated += stopped / (float)Mathf.Max(1, _selfDamageable.MaxHealth);
+            float bonus = stopped * .001f + (protectedAlly ? .15f : 0f) + (ultimate ? .30f : 0f);
+            float pay = Mathf.Min(bonus, Mathf.Max(0, mitigationRewardCapPerUse - w.mitigationPaid));
+            w.mitigationPaid += pay;
+            PayAbilityReward(w.role, pay);
+            return;
+        }
+    }
+
     private void HandleSelfDamageMitigated(int mitigated, GameObject attacker)
     {
         if (!MatchLive || _selfDamageable == null) return;

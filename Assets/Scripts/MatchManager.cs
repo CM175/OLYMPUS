@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using System.Linq;
 
-public class MatchManager : MonoBehaviour
+public partial class MatchManager : MonoBehaviour
 {
     public HUDController hudController;
 
@@ -41,7 +41,19 @@ public class MatchManager : MonoBehaviour
             Debug.LogError("[MatchManager] MainCharacterDatabase is not assigned or contains no character prefabs!");
             return;
         }
-        SetupAIs();
+        if (SquadSession.Current.World)
+        {
+            BeginMapTraining();
+            return;
+        }
+        if (!FindFirstObjectByType<CapturePoint>()) DeployBots(); // Styx controls its own start.
+        else if (rematchIndex >= 0)
+        {
+            int choice = rematchIndex;
+            rematchIndex = -1;
+            var selection = FindFirstObjectByType<CharacterSelectManager>();
+            if (selection) { selection.SelectCharacter(choice); selection.ConfirmSelection(); }
+        }
     }
 
     public void SetupSpawnPoints()
@@ -71,7 +83,16 @@ public class MatchManager : MonoBehaviour
 
     public void SpawnHumanPlayer(Hero selectedHeroPrefab, float savedUltimateCharge = 0f)
     {
+        if (Finished || SquadSession.Current.World || !selectedHeroPrefab) return;
+        if (teamASpawns == null || teamASpawns.Length == 0) SetupSpawnPoints();
+        if (!ValidSpawns()) return;
+        bool first = !_savedPlayerHero;
         _savedPlayerHero = selectedHeroPrefab;
+        if (first && FindFirstObjectByType<CapturePoint>())
+        {
+            DeployBots();
+            PauseRound(3f);
+        }
 
         // Disable death spectator camera once the player entity is back in world
         if (deathSpectatorCamera != null)
@@ -101,7 +122,17 @@ public class MatchManager : MonoBehaviour
 
     public void SpawnAIBot(Hero heroPrefab, Team team, Transform spawnPoint, float savedUltimateCharge = 0f)
     {
-        GameObject aiRoot = Instantiate(aiBotRootPrefab, spawnPoint.position, spawnPoint.rotation);
+        if (Finished) return;
+        if (!waitingRoom)
+        {
+            waitingRoom = new GameObject("Bot staging");
+            waitingRoom.transform.SetParent(transform);
+            waitingRoom.SetActive(false);
+        }
+        GameObject aiRoot = Instantiate(aiBotRootPrefab, spawnPoint.position, spawnPoint.rotation, waitingRoom.transform);
+        SquadSession.ConfigureLive(aiRoot);
+        aiRoot.GetComponent<TeamMember>().team = team;
+        aiRoot.transform.SetParent(null, true);
 
         if (aiRoot.TryGetComponent<EnemyHealth>(out var eHealth))
         {
@@ -126,7 +157,7 @@ public class MatchManager : MonoBehaviour
 
     public void RespawnPlayer(float savedUltimateCharge = 0)
     {
-        StartCoroutine(RespawnPlayerRoutine(savedUltimateCharge));
+        if (!Finished) StartCoroutine(RespawnPlayerRoutine(savedUltimateCharge));
     }
     
 
@@ -160,7 +191,7 @@ public class MatchManager : MonoBehaviour
 
     public void RespawnAI(Hero heroPrefab, Team team, Transform spawnPoint, float savedUltimateCharge = 0f)
     {
-        StartCoroutine(RespawnAIRoutine(heroPrefab, team, spawnPoint, savedUltimateCharge));
+        if (!Finished) StartCoroutine(RespawnAIRoutine(heroPrefab, team, spawnPoint, savedUltimateCharge));
     }
 
     private IEnumerator RespawnAIRoutine(Hero heroPrefab, Team team, Transform spawnPoint, float savedUltimateCharge)

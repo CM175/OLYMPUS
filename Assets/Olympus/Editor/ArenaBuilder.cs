@@ -8,7 +8,7 @@ using Object = UnityEngine.Object;
 
 namespace Olympus.Editor
 {
-    /// <summary>Creates an editable, collision-ready floating temple on first import or by menu.</summary>
+    /// <summary>Creates an editable, collision-ready floating temple for the legacy prototype.</summary>
     public sealed class ArenaBuilder
     {
         const string Folder = "Assets/Olympus/Generated";
@@ -17,22 +17,7 @@ namespace Olympus.Editor
         Material shade, sandstone, sky;
         Transform group;
 
-        [InitializeOnLoadMethod]
-        static void Schedule()
-        {
-            if (!Application.isBatchMode) EditorApplication.delayCall += FirstImport;
-        }
-        static void FirstImport()
-        {
-            if (EditorApplication.isCompiling || EditorApplication.isUpdating)
-            { EditorApplication.delayCall += FirstImport; return; }
-            if (EditorApplication.isPlayingOrWillChangePlaymode || AssetDatabase.LoadAssetAtPath<SceneAsset>(Path)) return;
-            Scene current = SceneManager.GetActiveScene();
-            if (current.isDirty || !string.IsNullOrEmpty(current.path)) return;
-            Generate();
-        }
-
-        [MenuItem("Olympus/Open Mount Olympus")]
+        [MenuItem("Olympus/Legacy Prototype/Open Mount Olympus")]
         static void Open()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -40,7 +25,7 @@ namespace Olympus.Editor
             else Generate();
         }
 
-        [MenuItem("Olympus/Rebuild Mount Olympus")]
+        [MenuItem("Olympus/Legacy Prototype/Rebuild Mount Olympus")]
         static void Rebuild()
         {
             if (EditorApplication.isPlaying || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -60,7 +45,7 @@ namespace Olympus.Editor
             if (!EditorSceneManager.SaveScene(scene, Path)) throw new System.IO.IOException(Path);
             var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
             scenes.RemoveAll(s => s.path == Path);
-            scenes.Insert(0, new EditorBuildSettingsScene(Path, true));
+            scenes.Add(new EditorBuildSettingsScene(Path, false));
             EditorBuildSettings.scenes = scenes.ToArray();
             AssetDatabase.SaveAssets();
             Debug.Log("Mount Olympus ready. Press Play, pick a hero and enter the temple.");

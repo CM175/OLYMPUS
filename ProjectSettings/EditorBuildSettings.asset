@@ -6,8 +6,8 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Olympus/Generated/MountOlympus.unity
-    guid: 5ec6c6ac8f7a7ca43837d36678aeda0e
+    path: Assets/Scenes/OlympusGame.unity
+    guid: 39d8bcea75e1bfc41b148b2e8f51f178
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 289c1b55c9541489481df5cc06664110, type: 3}

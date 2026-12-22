@@ -178,7 +178,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 06dbd8fc43a344748a84a4ffc25ab210, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AscensionLeap
-  role: 3
+  role: 1
   cooldown: 9
   playerCamera: {fileID: 0}
   CanBeCancelled: 0

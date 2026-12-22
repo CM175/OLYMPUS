@@ -19,7 +19,7 @@ public class SolarBlind : Ability
 
         Vector3 strikePoint = playerCamera.transform.position + playerCamera.transform.forward * range;
         var ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
-        if (AbilityPhysics.RaycastShot(Owner, ray, range, out RaycastHit hit))
+        if (AbilityPhysics.RaycastShot(Owner, ray, range, out RaycastHit hit, minorBurnDamage))
         {
             if (hit.collider.TryGetComponent<ShotBarrier>(out _))
             {
@@ -40,12 +40,13 @@ public class SolarBlind : Ability
         }
 
         Collider[] victims = AbilityPhysics.OverlapSphere(strikePoint, flashRadius);
+        var seen = new System.Collections.Generic.HashSet<Transform>();
         foreach (var victim in victims)
         {
             Transform victimRoot = victim.transform.root;
             var myTeam = transform.root.GetComponent<TeamMember>();
             
-            if (myTeam != null && myTeam.IsEnemy(victim.gameObject))
+            if (seen.Add(victimRoot) && myTeam != null && myTeam.IsEnemy(victim.gameObject))
             {
                 Deal(victimRoot.GetComponent<IDamageable>(), minorBurnDamage);
 

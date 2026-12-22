@@ -98,7 +98,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b1294a2926a8b9846a91e378b4369464, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FleetFooted
-  role: 2
+  role: 1
   cooldown: 0
   playerCamera: {fileID: 0}
   CanBeCancelled: 0
@@ -118,7 +118,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9442ef74296702541b00759c47586e1d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MessengerOfTheGods
+  m_EditorClassIdentifier: Assembly-CSharp::SonicBoom
   role: 0
   cooldown: 0
   playerCamera: {fileID: 0}
@@ -151,7 +151,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e4d7e0af8c466584a88c175218fa87c0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BlinkDash
-  role: 3
+  role: 1
   cooldown: 6
   playerCamera: {fileID: 0}
   CanBeCancelled: 0

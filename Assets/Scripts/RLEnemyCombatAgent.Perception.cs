@@ -1,5 +1,4 @@
 // Perception: enemy/ally scan, candidate list, line of sight, target selection and target event subscriptions.
-// Partial class split from the original RLEnemyCombatAgent.cs; behaviour is unchanged.
 
 using UnityEngine;
 using Unity.MLAgents;
@@ -18,7 +17,7 @@ public partial class RLEnemyCombatAgent
         public float dist;
         public bool los;
     }
-    private readonly Candidate[] _candidates = new Candidate[TargetSlots];
+    private readonly Candidate[] _candidates = new Candidate[5];
     private readonly HashSet<Transform> _seenRoots = new HashSet<Transform>();
     private int _candidateCount;
     private int _alliesNearby, _enemiesNearby, _alliesOnPoint, _enemiesOnPoint;
@@ -56,6 +55,8 @@ public partial class RLEnemyCombatAgent
     private void ScanSurroundings()
     {
         _candidateCount = 0;
+        ally = null;
+        allyHealth = 2f;
         _alliesNearby = _enemiesNearby = _alliesOnPoint = _enemiesOnPoint = 0;
         _seenRoots.Clear();
 
@@ -81,13 +82,26 @@ public partial class RLEnemyCombatAgent
 
             bool enemy = _teamMember.IsEnemy(root.gameObject);
 
-            bool ally = !enemy && root.GetComponent<TeamMember>() != null;
-            if (!enemy && !ally) continue;
-            if (enemy && !IsTargetVisible(root)) continue;
+            bool friendly = !enemy && root.GetComponent<TeamMember>() != null;
+            if (!enemy && !friendly) continue;
+            if (enemy && !IsTargetVisible(root))
+            {
+                if (!_currentTarget && memoryUntil < Time.time &&
+                    (root.position - transform.position).sqrMagnitude <= 144f &&
+                    root.TryGetComponent<TeamMember>(out var heard) && !heard.Concealed &&
+                    Time.time - heard.LastAttackTime < .3f)
+                {
+                    memoryPosition = heard.LastSound;
+                    memoryUntil = Time.time + .8f;
+                }
+                continue;
+            }
             bool onPoint = point != null ? point.IsOccupant(root.GetComponent<TeamMember>())
                 : hasObjective && FlatDistance(root.position, defaultObjective.position) <= radius;
-            if (ally)
+            if (friendly)
             {
+                float hp = dmg.CurrentHealth / (float)Mathf.Max(1, dmg.MaxHealth);
+                if (hp < allyHealth) { ally = root; allyHealth = hp; }
                 _alliesNearby++;
                 if (onPoint) _alliesOnPoint++;
                 continue;
@@ -99,7 +113,7 @@ public partial class RLEnemyCombatAgent
         }
 
         for (int i = 0; i < _candidateCount; i++)
-            _candidates[i].los = HasLineOfSightTo(_candidates[i].root);
+            _candidates[i].los = true;
     }
 
     // Keeps the TargetSlots nearest enemies, sorted nearest first.
@@ -125,7 +139,7 @@ public partial class RLEnemyCombatAgent
     {
         Vector3 origin = transform.position + Vector3.up * 1.5f;
         Vector3 dir = (t.position + Vector3.up * 1.0f) - origin;
-        return !Physics.Raycast(origin, dir.normalized, dir.magnitude, lineOfSightBlockMask);
+        return !Physics.Raycast(origin, dir.normalized, dir.magnitude, lineOfSightBlockMask, QueryTriggerInteraction.Ignore);
     }
 
     private void SetTarget(Transform target, IDamageable damageable)
@@ -138,22 +152,25 @@ public partial class RLEnemyCombatAgent
         _hasPrevPotential = false;
         if (target == null)
         {
-            _trainingDummy = null;
+            _hasAimTarget = false;
+            _hasLineOfSight = false;
             return;
         }
 
         _lastTargetPosition = target.position;
-        _targetDamageable.OnDamageReceived += HandleTargetDamageTaken;
+        memoryPosition = target.position;
+        memoryUntil = Time.time + 2.5f;
+
         _targetDamageable.OnDied += HandleTargetDeath;
-        _trainingDummy = target.TryGetComponent<EnemyHealth>(out var dummyHealth) && dummyHealth.isTrainingDummy ? dummyHealth : null;
+        _hasLineOfSight = true;
     }
 
-    // Branch 4. Damage rewards only flow from the CURRENT target, so a switch is a real commitment.
+    // Branch 4. Target selection is independent of damage attribution.
     private void ApplyTargetChoice(int slot)
     {
         if (slot < 0 || slot >= _candidateCount) return;
         Candidate c = _candidates[slot];
-        if (c.root == null || !c.root.gameObject.activeInHierarchy || c.dmg == null || c.dmg.IsDead) return;
+        if (c.root == null || !c.root.gameObject.activeInHierarchy || c.dmg == null || c.dmg.IsDead || !IsTargetVisible(c.root)) return;
 
         if (_candidateCount >= 2)
         {
@@ -170,37 +187,27 @@ public partial class RLEnemyCombatAgent
         if (_currentTarget == null) return;
         _targetVelocity = (_currentTarget.position - _lastTargetPosition) / Mathf.Max(Time.deltaTime, 0.0001f);
         _lastTargetPosition = _currentTarget.position;
+        memoryPosition = _lastTargetPosition;
+        var listener = (_selfDamageable as CombatHealth)?.HitListener;
+        memoryUntil = Mathf.Max(Time.time + 2.5f, listener?.RememberUntil(_currentTarget) ?? 0f);
     }
 
     private void UpdateLineOfSight()
     {
-        _hasLineOfSight = _currentTarget != null && HasLineOfSightTo(_currentTarget);
+        _hasLineOfSight = _currentTarget != null;
     }
 
-    private bool IsTargetVisible(Transform targetRoot)
-    {
-        if (targetRoot == null) return false;
-
-        // Cache or avoid frequent GetComponentsInChildren allocations if needed,
-        // though ScanSurroundings already runs on a 0.1s perceptionInterval.
-        Renderer[] renderers = targetRoot.GetComponentsInChildren<Renderer>();
-        for (int i = 0; i < renderers.Length; i++)
-        {
-            // Ignore particle/trail VFX renderers so active aura VFX don't accidentally reveal them
-            if (renderers[i] is ParticleSystemRenderer || renderers[i] is TrailRenderer)
-                continue;
-
-            if (renderers[i].enabled)
-                return true;
-        }
-
-        return false;
-    }
+    // Visibility is gameplay state. Renderers, trails and cosmetic attachments are irrelevant.
+    private bool IsTargetVisible(Transform root) =>
+        root && root.gameObject.activeInHierarchy && root.gameObject.layer != ShadowLayer
+        && root.TryGetComponent<TeamMember>(out var member) && !member.Concealed
+        && HasLineOfSightTo(root);
+    private static int ShadowLayer => LayerMask.NameToLayer("ShadowRealm");
 
     private void UnsubscribeFromTarget()
     {
         if (_targetDamageable == null) return;
-        _targetDamageable.OnDamageReceived -= HandleTargetDamageTaken;
+
         _targetDamageable.OnDied -= HandleTargetDeath;
     }
 }

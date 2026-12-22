@@ -1,0 +1,7 @@
+# Python 3.10.1 through 3.10.12. Use a separate virtual environment.
+mlagents==1.1.0
+mlagents-envs==1.1.0
+torch==2.2.2
+numpy==1.23.5
+tensorboard>=2.14,<2.17
+onnx>=1.15,<1.16

@@ -46,8 +46,13 @@ public class HeroManager : MonoBehaviour
             return;
         }
 
+        if (TryGetComponent<TeamMember>(out var member)) member.Concealed = false;
         if (currentHero != null && currentHero.gameObject.scene.IsValid())
+        {
+            _abilityManager.InterruptAllAbilities();
+            currentHero.gameObject.SetActive(false);
             Destroy(currentHero.gameObject);
+        }
 
         // DamageProxy.Awake needs the final root on the first frame.
         currentHero = Instantiate(prefab, transform.position, transform.rotation, transform);
@@ -63,12 +68,15 @@ public class HeroManager : MonoBehaviour
         GiveCameraToAbilities();
         InitializeUltimate();
         GetComponent<CombatHealth>()?.OnHeroLoaded(currentHero);
+        if (TryGetComponent<AIMovementController>(out var movement)) movement.SpeedMultiplier = 1f;
         InitializePassive();
+        if (movement) movement.SpawnSpeedMultiplier = movement.SpeedMultiplier;
 
         OnHeroLoaded?.Invoke(currentHero);
 
         if (TryGetComponent<TeamOutlineVisuals>(out var outlineVisuals))
         {
+            outlineVisuals.RefreshRenderers();
             outlineVisuals.ApplyVisuals();
         }
 

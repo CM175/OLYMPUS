@@ -1,5 +1,4 @@
 // Diagnostics: per-episode counters reported to TensorBoard.
-// Partial class split from the original RLEnemyCombatAgent.cs; behaviour is unchanged.
 
 using UnityEngine;
 using Unity.MLAgents;
@@ -17,9 +16,21 @@ public partial class RLEnemyCombatAgent
     private int _epTargetDecisions, _epNonNearest;
 
     // per-episode diagnostics (reported to TensorBoard)
+    private float _assists, _blockedDamage, _allyHealing;
     private float _epDamageDealt, _epDamageTaken, _epKilled, _epDied;
     private int _epDecisions, _epWithTarget, _epWithLos, _epInRange, _epAttackUses, _epAbilityUses;
-    private EnemyHealth _trainingDummy;
+    private float _rawDamage, _environmentDeaths, _stuckTime;
+
+    // A burst, piercing hit or DoT counts at most once per trigger pull.
+    private readonly HashSet<int> effectiveAttacks = new();
+    public int RecordAttack() => MatchLive && !_isTrainingDead ? ++_epAttackUses : 0;
+
+    private void MarkEffectiveAttack()
+    {
+        int attempt = Ability.CurrentAttempt;
+        if (attempt > 0 && attempt <= _epAttackUses && Ability.CurrentDealer == _abilityManager.primaryAttack)
+            effectiveAttacks.Add(attempt);
+    }
 
     private int _epHeldOutOfRange;
 
@@ -41,7 +52,7 @@ public partial class RLEnemyCombatAgent
             inRange = Vector3.Distance(transform.position, _currentTarget.position) <= Mathf.Max(GetCombatRange(), 0.01f);
             if (inRange) _epInRange++;
         }
-        if (_primaryHeld && !inRange) _epHeldOutOfRange++;
+        if (_primaryHeld && !inRange && !(_intent == 3 && CanSupport())) _epHeldOutOfRange++;
     }
 
     // Shows up in TensorBoard under Combat/*. Tells you WHY reward is what it is.
@@ -53,6 +64,13 @@ public partial class RLEnemyCombatAgent
             float d = _epDecisions;
             stats.Add("Combat/DamageDealt", _epDamageDealt);   // fraction of target max health
             stats.Add("Combat/DamageTaken", _epDamageTaken);   // fraction of own max health
+            stats.Add("Combat/Assists", _assists);
+            stats.Add("Combat/BlockedHP", _blockedDamage);
+            stats.Add("Combat/AllyHealing", _allyHealing);
+            stats.Add("Combat/EnvironmentalDeaths", _environmentDeaths);
+            stats.Add("Navigation/StuckSeconds", _stuckTime);
+            stats.Add("Combat/DamagePerMinute", _rawDamage * 60f / Mathf.Max(_epTime, 1f));
+            stats.Add("Combat/DeathsPerMinute", _epDied * 60f / Mathf.Max(_epTime, 1f));
             stats.Add("Combat/Killed", _epKilled);
             stats.Add("Combat/Died", _epDied);
             stats.Add("Combat/HasTarget", _epWithTarget / d);
@@ -61,6 +79,8 @@ public partial class RLEnemyCombatAgent
             stats.Add("Combat/InRangeGivenTarget", _epWithTarget > 0 ? _epInRange / (float)_epWithTarget : 0f);
             stats.Add("Combat/PrimaryHeldOutOfRange", _epHeldOutOfRange / d);   // should fall to ~0 with gating on
             stats.Add("Combat/AttackUses", _epAttackUses);
+            if (_epAttackUses > 0)
+                stats.Add("Combat/EffectivePrimaryFraction", effectiveAttacks.Count / (float)_epAttackUses);
             stats.Add("Combat/AbilityUses", _epAbilityUses);
             stats.Add("Combat/Healed", _epHealed);
             foreach (var kv in _epRoleStats)
@@ -94,8 +114,11 @@ public partial class RLEnemyCombatAgent
             stats.Add($"Hero/{hero}/AttackUses", _epAttackUses);
         }
 
+        _rawDamage = _environmentDeaths = _stuckTime = 0;
+        _assists = _blockedDamage = _allyHealing = 0;
         _epDamageDealt = _epDamageTaken = _epKilled = _epDied = 0f;
         _epHealed = 0f;
+        effectiveAttacks.Clear();
         _epRoleStats.Clear();
         _epHeldOutOfRange = 0;
         _epDecisions = _epWithTarget = _epWithLos = _epInRange = _epAttackUses = _epAbilityUses = _epObjectiveIntent = 0;

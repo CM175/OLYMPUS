@@ -1,9 +1,9 @@
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
-using Unity.VisualScripting;
 
-public class UntertowSurge : Ability, IInitializable
+
+public class UndertowSurge : Ability, IInitializable
 {
     [Header("Surge Movement Settings")]
     [SerializeField] private float surgeSpeed = 25f;

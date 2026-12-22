@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class Soulchain : Ability, IInitializable
+public class SoulChain : Ability, IInitializable
 {
     [Header("Chain Projectile")]
     [SerializeField] private float chainSpeed = 90f;
@@ -60,7 +60,7 @@ public class Soulchain : Ability, IInitializable
             
             float step = Mathf.Min(chainSpeed * Time.deltaTime, chainRange - travelled);
 
-            if (ShotBarrier.Intercept(Owner, end, end + dir * step, out Vector3 block))
+            if (ShotBarrier.Intercept(Owner, end, end + dir * step, out Vector3 block, hitDamage))
             {
                 DrawChain(block);
                 yield return null;

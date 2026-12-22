@@ -2,6 +2,13 @@ using System;
 using System.Collections;
 using UnityEngine;
 
+public interface IIncomingArmor { float IncomingMultiplier(GameObject attacker); }
+public interface IEnemyHitListener
+{
+    void OnEnemyHit(GameObject enemy);
+    float RememberUntil(Transform enemy);
+}
+
 /// <summary>Shared HP, mitigation and timed effects. Subclasses own respawn and despawn policy.</summary>
 public abstract class CombatHealth : MonoBehaviour, IDamageable
 {
@@ -18,9 +25,15 @@ public abstract class CombatHealth : MonoBehaviour, IDamageable
     public event Action<int, GameObject> OnDamageMitigated;
     public event Action<GameObject> OnDied;
 
+    private readonly System.Collections.Generic.Dictionary<GameObject, float> contributors = new();
+    private IIncomingArmor armor;
+    public IEnemyHitListener HitListener { get; private set; }
+
     public void OnHeroLoaded(Hero hero)
     {
         maxHealth = hero.health;
+        armor = hero.passiveAbility as IIncomingArmor;
+        HitListener = hero.passiveAbility as IEnemyHitListener;
         DamageReduction = 0f;
         ResetHealth();
     }
@@ -29,6 +42,7 @@ public abstract class CombatHealth : MonoBehaviour, IDamageable
     {
         // Training reuses the same actor across lives and hero changes.
         StopAllCoroutines();
+        contributors.Clear();
         currentHealth = maxHealth;
         IsInvincible = false;
         IsDead = false;
@@ -39,7 +53,7 @@ public abstract class CombatHealth : MonoBehaviour, IDamageable
     public void TakeDamage(int damage, GameObject attacker)
     {
         if (IsDead || currentHealth <= 0 || damage <= 0) return;
-        int reduced = IsInvincible ? 0 : Mathf.RoundToInt(damage * (1f - Mathf.Clamp01(DamageReduction)));
+        int reduced = IsInvincible ? 0 : Mathf.RoundToInt(damage * (1f - Mathf.Clamp01(DamageReduction)) * (armor?.IncomingMultiplier(attacker) ?? 1f));
         if (reduced < damage) OnDamageMitigated?.Invoke(damage - reduced, attacker);
         ApplyLoss(reduced, attacker);
     }
@@ -58,8 +72,23 @@ public abstract class CombatHealth : MonoBehaviour, IDamageable
 
         // Damage must be credited before death listeners end the episode or detach.
         CreditSource(attacker, lost);
+        if (attacker && attacker.TryGetComponent<TeamMember>(out var team) && team.IsEnemy(gameObject))
+        {
+            contributors[attacker] = Time.time;
+            if (attacker.TryGetComponent<CombatHealth>(out var dealer))
+                dealer.HitListener?.OnEnemyHit(gameObject);
+            if (attacker.TryGetComponent<RLEnemyCombatAgent>(out var policy))
+                policy.RecordHit(this, lost, lethal, Ability.CurrentDealer);
+        }
+        if (lethal)
+            foreach (var pair in contributors)
+                if (pair.Key && pair.Key != attacker && attacker && Time.time - pair.Value <= 5f &&
+                    pair.Key.TryGetComponent<TeamMember>(out var helper) && !helper.IsEnemy(attacker) &&
+                    pair.Key.TryGetComponent<RLEnemyCombatAgent>(out var assist))
+                    assist.RecordAssist(this);
         OnDamageReceived?.Invoke(lost, attacker);
         if (!lethal) return;
+        MatchManager.NotifyElimination(gameObject, attacker);
         OnDied?.Invoke(attacker);
         HandleDeath(attacker);
     }
@@ -71,9 +100,13 @@ public abstract class CombatHealth : MonoBehaviour, IDamageable
     public void ApplyHeal(int heal, GameObject healer)
     {
         if (IsDead || heal <= 0 || currentHealth >= maxHealth) return;
+        if (healer && healer.TryGetComponent<TeamMember>(out var member) &&
+            TryGetComponent<TeamMember>(out var patient) && member.Arena != patient.Arena) return;
         int restored = Math.Min(maxHealth - currentHealth, heal);
         currentHealth += restored;
         CreditSource(healer, restored);
+        if (healer && healer != gameObject && healer.TryGetComponent<RLEnemyCombatAgent>(out var ally))
+            ally.RecordHeal(this, restored);
     }
 
     private static void CreditSource(GameObject source, int amount)
@@ -95,16 +128,16 @@ public abstract class CombatHealth : MonoBehaviour, IDamageable
     {
         if (IsDead || total <= 0) return;
         if (duration <= 0f) apply(total, source);
-        else StartCoroutine(ApplyOverTime(total, duration, source, apply));
+        else StartCoroutine(ApplyOverTime(total, duration, source, apply, Ability.CurrentDealer, Ability.CurrentAttempt));
     }
 
-    private IEnumerator ApplyOverTime(int total, float duration, GameObject source, Action<int, GameObject> apply)
+    private IEnumerator ApplyOverTime(int total, float duration, GameObject source, Action<int, GameObject> apply, Ability dealer, int attempt)
     {
         var schedule = new HealthEffectSchedule(total, duration);
         while (!IsDead && !schedule.Complete)
         {
             int amount = schedule.Advance(Time.deltaTime);
-            if (amount > 0) apply(amount, source);
+            if (amount > 0) Ability.WithSource(dealer, () => apply(amount, source), attempt);
             yield return null;
         }
     }

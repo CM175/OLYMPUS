@@ -25,7 +25,7 @@ public static class AbilityPhysics
     }
 
     /// <summary>Resolve the first solid hit or hostile shield. Allied and outgoing fire passes through.</summary>
-    public static bool RaycastShot(GameObject shooter, Ray ray, float range, out RaycastHit hit)
+    public static bool RaycastShot(GameObject shooter, Ray ray, float range, out RaycastHit hit, int damage = 0, bool ultimate = false)
     {
         if (!Physics.Raycast(ray, out hit, range, HittableMask, QueryTriggerInteraction.Collide))
             return false;
@@ -47,7 +47,7 @@ public static class AbilityPhysics
             if (!hit.collider) return false;
             if (!hit.collider.TryGetComponent(out shield)) return true;
         }
-        shield.Flash(hit.point);
+        shield.Absorb(shooter, hit.point, ray.direction, damage, ultimate);
         return true;
     }
 

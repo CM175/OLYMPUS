@@ -184,7 +184,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0eeca779389e70244a8a6881bd6bfbab, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EnemyAI
+  m_EditorClassIdentifier: Assembly-CSharp::RLEnemyCombatAgent
   agentParameters:
     maxStep: 0
   hasUpgradedFromAgentParameters: 1
@@ -231,7 +231,7 @@ MonoBehaviour:
     wastePenalty: 0.05
   healReward: 0.5
   mitigationReward: 0.25
-  mitigationRewardCapPerUse: 0.15
+  mitigationRewardCapPerUse: 0.45
   allowAbilitiesWithoutTarget: 1
   allowMobilityWithoutTarget: 1
   mobilityRangeBonus: 0

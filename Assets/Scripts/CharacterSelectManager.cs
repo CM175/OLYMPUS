@@ -21,6 +21,7 @@ public class CharacterSelectManager : MonoBehaviour
 
     private void Start()
     {
+        if (SquadSession.Current.World) return;
         if (loadDefaultOnStart && characterDatabase != null && characterDatabase.CharacterCount > 0)
         {
             SelectCharacter(defaultHeroIndex);

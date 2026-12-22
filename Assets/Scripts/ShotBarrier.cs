@@ -77,7 +77,7 @@ public sealed class ShotBarrier : MonoBehaviour
     public bool Blocks(GameObject shooter, Vector3 origin, Vector3 direction)
     {
         if (!isActiveAndEnabled || !Owner || shooter == Owner) return false;
-        if (shooter && team && shooter.TryGetComponent<TeamMember>(out var ally) && ally.team == team.team)
+        if (shooter && team && shooter.TryGetComponent<TeamMember>(out var ally) && (ally.team == team.team || ally.Arena != team.Arena))
             return false;
         if (!sphere) return Vector3.Dot(direction, transform.forward) < 0f;
 
@@ -87,6 +87,27 @@ public sealed class ShotBarrier : MonoBehaviour
         return sphere.enabled && offset.sqrMagnitude >= radius * radius && Vector3.Dot(offset, direction) < 0f;
     }
 
+    public event System.Action<GameObject, int> OnShotBlocked;
+
+    /// <summary>Only a consumed shot creates credit. Cosmetic flashes are independent.</summary>
+    public void Absorb(GameObject shooter, Vector3 point, Vector3 direction, int damage, bool ultimate = false)
+    {
+        Flash(point);
+        if (!Owner || !team || !shooter || !team.IsEnemy(shooter) || damage <= 0) return;
+        int stopped = DamageDealer.Scale(shooter, damage);
+        OnShotBlocked?.Invoke(shooter, stopped);
+        if (!Owner.TryGetComponent<RLEnemyCombatAgent>(out var agent)) return;
+        bool saved = false;
+        if (Physics.Raycast(point, direction.normalized, out var first, 6f,
+                LayerMask.GetMask("Character","Ground"), QueryTriggerInteraction.Ignore))
+        {
+            var root = first.transform.root;
+            saved = root.gameObject != Owner && root.TryGetComponent<TeamMember>(out var friend)
+                && friend.team == team.team && root.TryGetComponent<IDamageable>(out var hp) && !hp.IsDead;
+        }
+        agent.RecordBlock(stopped, saved, ultimate);
+    }
+
     public void Flash(Vector3 point)
     {
         if (surface) surface.SetFloat("_HitTime", Time.time);
@@ -94,7 +115,7 @@ public sealed class ShotBarrier : MonoBehaviour
     }
 
     /// <summary>Test the entire flight segment, including steps that cross the trigger between physics ticks.</summary>
-    public static bool Intercept(GameObject shooter, Vector3 from, Vector3 to, out Vector3 point)
+    public static bool Intercept(GameObject shooter, Vector3 from, Vector3 to, out Vector3 point, int damage = 0, bool ultimate = false)
     {
         point = to;
         ShotBarrier nearest = null;
@@ -108,7 +129,7 @@ public sealed class ShotBarrier : MonoBehaviour
         }
         if (!nearest) return false;
         point = Vector3.Lerp(from, to, best);
-        nearest.Flash(point);
+        nearest.Absorb(shooter, point, to - from, damage, ultimate);
         return true;
     }
 

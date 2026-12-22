@@ -12,9 +12,22 @@ public class AmbushInvisibility : Ability, IInitializable
     private float _originalSpeedMultiplier = 1f;
     private bool _isInvisible = false;
 
+    private CombatHealth health;
+    private Coroutine reveal;
+
+    private void OnDisable()
+    {
+        if (health) health.OnDamageReceived -= OnDamage;
+        if (_isInvisible) EndVanish();
+    }
+
+    private void OnDamage(int amount, GameObject attacker) => NotifyDamageTaken();
+
     public void Initialize(GameObject playerRoot)
     {
         _movementController = playerRoot.GetComponent<IMovementController>();
+        health = playerRoot.GetComponent<CombatHealth>();
+        if (health) health.OnDamageReceived += OnDamage;
     }
 
     protected override void Activate()
@@ -50,7 +63,8 @@ public class AmbushInvisibility : Ability, IInitializable
         if (!_isInvisible) return;
         
         // Briefly flicker visible when taking damage without breaking stealth entirely
-        StartCoroutine(TemporaryRevealRoutine(damageRevealDuration));
+        if (reveal != null) StopCoroutine(reveal);
+        reveal = StartCoroutine(TemporaryRevealRoutine(damageRevealDuration));
     }
 
     private IEnumerator TemporaryRevealRoutine(float revealTime)
@@ -78,6 +92,8 @@ public class AmbushInvisibility : Ability, IInitializable
     private void EndVanish()
     {
         _isInvisible = false;
+        if (reveal != null) StopCoroutine(reveal);
+        reveal = null;
         SetRenderersVisible(true);
 
         if (_movementController != null)
@@ -88,11 +104,12 @@ public class AmbushInvisibility : Ability, IInitializable
 
     private void SetRenderersVisible(bool isVisible)
     {
-        MeshRenderer[] renderers = transform.root.GetComponentsInChildren<MeshRenderer>();
+        if (transform.root.TryGetComponent<TeamMember>(out var team)) team.Concealed = !isVisible;
+        Renderer[] renderers = transform.root.GetComponentsInChildren<Renderer>();
         foreach (var r in renderers)
         {
             // Avoid hiding UI/VFX elements if nested; target character renderers specifically
-            if (r.gameObject != gameObject) 
+            if (r is MeshRenderer || r is SkinnedMeshRenderer) 
             {
                 r.enabled = isVisible;
             }

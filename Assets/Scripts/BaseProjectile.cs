@@ -27,6 +27,19 @@ public class BaseProjectile : MonoBehaviour
     public int projectileLayer;
     private Vector3 previousPosition;
 
+    public GameObject Shooter => attackerRoot;
+    public Vector3 Velocity => rb && !rb.isKinematic ? rb.linearVelocity : Vector3.zero;
+    protected Ability sourceAbility;
+    private int sourceAttempt;
+    public void SetAttacker(GameObject attacker, Ability source)
+    {
+        if (attacker && attacker.TryGetComponent<TeamMember>(out var team) && team.Arena)
+            team.Arena.Track(this);
+        sourceAbility = source;
+        sourceAttempt = source is Attack attack ? attack.AttemptId : 0;
+        SetAttacker(attacker);
+    }
+
     public virtual void SetAttacker(GameObject attacker)
     {
         attackerRoot = attacker.transform.root.gameObject;
@@ -79,7 +92,7 @@ public class BaseProjectile : MonoBehaviour
     private bool Absorbed()
     {
         Vector3 current = rb ? rb.position : transform.position;
-        if (!ShotBarrier.Intercept(attackerRoot, previousPosition, current, out _)) return false;
+        if (!ShotBarrier.Intercept(attackerRoot, previousPosition, current, out _, damage, sourceAbility is Ultimate)) return false;
         Consume();
         return true;
     }
@@ -90,6 +103,8 @@ public class BaseProjectile : MonoBehaviour
         gameObject.SetActive(false);
         Destroy(gameObject);
     }
+
+    protected virtual bool StopsAtGround(Collider other) => true;
 
     protected virtual void OnTriggerEnter(Collider other)
     {
@@ -103,7 +118,7 @@ public class BaseProjectile : MonoBehaviour
             Vector3 velocity = rb && !rb.isKinematic ? rb.linearVelocity : transform.position - previousPosition;
             if (barrier.Blocks(attackerRoot, previousPosition, velocity))
             {
-                barrier.Flash(other.ClosestPoint(transform.position));
+                barrier.Absorb(attackerRoot, other.ClosestPoint(transform.position), velocity, damage, sourceAbility is Ultimate);
                 Consume();
             }
             return;
@@ -123,7 +138,14 @@ public class BaseProjectile : MonoBehaviour
             return;
         }
 
-        OnImpact(other);
+        if (other.gameObject.layer == LayerMask.NameToLayer("Ground") && !other.isTrigger && StopsAtGround(other))
+        {
+            _hasImpacted = true;
+            SpawnImpactVisuals(other);
+            Destroy(gameObject);
+            return;
+        }
+        Ability.WithSource(sourceAbility, () => OnImpact(other), sourceAttempt);
     }
 
     protected virtual void OnImpact(Collider other)

@@ -14,7 +14,7 @@ public class MoonlightTrapAbility : Ability
         if (playerCamera != null)
         {
             spawnPos = playerCamera.transform.position + playerCamera.transform.forward;
-            spawnRot = transform.rotation;
+            spawnRot = playerCamera.transform.rotation;
         }
         else
         {
@@ -23,16 +23,22 @@ public class MoonlightTrapAbility : Ability
             spawnRot = Quaternion.LookRotation(aim);
         }
 
-        if (spawnedTrap != null)
+        var origin = playerCamera ? playerCamera.transform.position : root.position + Vector3.up * .5f;
+        int ground = LayerMask.GetMask("Ground");
+        if (Physics.Linecast(origin, spawnPos, ground, QueryTriggerInteraction.Ignore) ||
+            (trapPrefab.TryGetComponent<BoxCollider>(out var box) &&
+             Physics.CheckBox(spawnPos + spawnRot * box.center, box.size * .5f, spawnRot, ground, QueryTriggerInteraction.Ignore)))
         {
-            Destroy(spawnedTrap.gameObject);
+            isExecuting = false;
+            return;
         }
+        if (spawnedTrap != null) Destroy(spawnedTrap);
 
         spawnedTrap = Instantiate(trapPrefab, spawnPos, spawnRot);
         MoonlightTrap trap = spawnedTrap.GetComponent<MoonlightTrap>();
         if (trap != null)
         {
-            trap.SetAttacker(root.gameObject);
+            trap.SetAttacker(root.gameObject, this);
         }
         StartCooldown();
     }

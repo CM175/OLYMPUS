@@ -46,6 +46,7 @@ public class PlayerStats : MonoBehaviour
     private void Update()
     {
         if (ultimate == null || currentUltimateCharge >= maxUltimateCharge || ultimate.isExecuting) return;
+        if (TryGetComponent<CombatHealth>(out var health) && health.IsDead) return;
 
         _chargeAccumulator += pointsPerSecond * Time.deltaTime;
 

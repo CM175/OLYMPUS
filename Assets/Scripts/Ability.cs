@@ -37,6 +37,19 @@ public abstract class Ability : MonoBehaviour
     // (e.g. the RL agent) can read this to know which ability caused a hit. Null = unknown / not via an ability.
     public static Ability CurrentDealer { get; private set; }
 
+    private static int? activeAttempt;
+    internal static int CurrentAttempt => activeAttempt ?? (CurrentDealer is Attack attack ? attack.AttemptId : 0);
+
+    internal static void WithSource(Ability ability, System.Action action, int? attempt = null)
+    {
+        var previous = CurrentDealer;
+        var previousAttempt = activeAttempt;
+        activeAttempt = attempt;
+        CurrentDealer = ability;
+        try { action(); }
+        finally { CurrentDealer = previous; activeAttempt = previousAttempt; }
+    }
+
     protected void Deal(IDamageable target, int baseDamage)
     {
         Ability previous = CurrentDealer;
@@ -60,6 +73,8 @@ public abstract class Ability : MonoBehaviour
     {
         if (!CanUse()) return;
         isExecuting = true;
+        // Subscribe before Activate can deal damage synchronously.
+        if (abilityManager) abilityManager.NotifyStarted(this);
 
         // Automatically set the ambient context to this character root
         using (new DamageContext(transform.root.gameObject))

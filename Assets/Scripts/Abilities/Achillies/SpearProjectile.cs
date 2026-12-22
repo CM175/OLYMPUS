@@ -27,7 +27,7 @@ public class SpearProjectile : BaseProjectile
         if (attackerRoot != null)
         {
             var myTeam = attackerRoot.GetComponent<TeamMember>();
-            if (myTeam != null && !myTeam.IsEnemy(other.gameObject))
+            if (myTeam != null && other.transform.root.TryGetComponent<TeamMember>(out _) && !myTeam.IsEnemy(other.gameObject))
             {
                 return; 
             }

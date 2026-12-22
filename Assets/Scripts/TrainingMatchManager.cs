@@ -45,30 +45,36 @@ public class TrainingMatchManager : MonoBehaviour
     private float _lastLead;
     private bool _secured;
     private bool Temple => Lesson >= 2;
+    private bool Ferry => SquadSession.Current.map == "styx";
+    private float Elapsed { get; set; }
 
     private void ReadLesson()
     {
         Lesson = Mathf.Clamp(Mathf.RoundToInt(
             Academy.Instance.EnvironmentParameters.GetWithDefault("olympus_lesson", 0f)), 0, 3);
+        if (SquadSession.Current.squad && Lesson == 0) Lesson = 3;
         if (Lesson == 0) return;
         if (_arena == null || _arena.agent == null || _arena.opponent == null ||
-            !_arena.Objective.TryGetComponent(out _point))
+            (!Ferry && !_arena.Objective.TryGetComponent(out _point)))
             throw new InvalidOperationException($"Training arena {name} needs two agents and a CapturePoint.");
+        if (SquadSession.Current.squad) { winReward = 5f; lossReward = -5f; }
         _arena.PrepareLessonSpawn(Lesson);
     }
 
-    private float Duration => Lesson == 1 ? 45f : Lesson == 2 ? 90f : matchDuration;
+    // The legacy arena serializes 75 seconds. A full 0.83 point/s capture needs at least 120.
+    private float Duration => Lesson == 1 ? 45f : Lesson == 2 ? 90f :
+        SquadSession.Current.squad ? Mathf.Max(150f, matchDuration) : matchDuration;
 
     // One differential payout per point scored. Trading captures cannot mint rewards.
     private void PayScore()
     {
         if (!Temple) return;
-        float lead = _point.teamAScore - _point.teamBScore;
+        float lead = Ferry ? 100f * _arena.Objective.position.z / OlympusDawn.Styx.FerryRace.Gate : _point.teamAScore - _point.teamBScore;
         float reward = (lead - _lastLead) * 0.04f;
         _lastLead = lead;
         if (reward == 0f) return;
-        _arena.opponent.AddReward(reward); // TrainingArena assigns opponent to A
-        _arena.agent.AddReward(-reward);
+        foreach (var actor in _arena.Members)
+            actor.AddReward(actor.GetComponent<TeamMember>().team == Team.TeamA ? reward : -reward);
     }
 
     private void Awake()
@@ -96,6 +102,8 @@ public class TrainingMatchManager : MonoBehaviour
         ReadLesson();
         if (Lesson == 0) return;
         StopAllCoroutines();
+        _arena.ClearShots();
+        _arena.RerollHeroes();
         _arena.ResetObjectiveState();
         StartMatch();
     }
@@ -103,7 +111,9 @@ public class TrainingMatchManager : MonoBehaviour
     private void Update()
     {
         if (!IsMatchActive) return;
+        Elapsed += Time.deltaTime;
         PayScore();
+        if (Ferry) { TimeRemaining = Mathf.Max(0f, TimeRemaining - Time.deltaTime); return; }
         TimeRemaining -= Time.deltaTime;
         if (TimeRemaining > 0f) return;
 
@@ -132,7 +142,8 @@ public class TrainingMatchManager : MonoBehaviour
         Time.maximumDeltaTime = 0.05f;
         TeamAScore = 0;
         TeamBScore = 0;
-        TimeRemaining = Duration;
+        TimeRemaining = Ferry ? OlympusDawn.Styx.FerryRace.Seconds : Duration;
+        Elapsed = 0f;
         _lastLead = 0f;
         _secured = false;
         _overtimeLeft = 30f;
@@ -177,8 +188,8 @@ public class TrainingMatchManager : MonoBehaviour
     private void ReviveDeadAgents()
     {
         if (_arena == null) return;
-        if (_arena.agent != null && _arena.agent.IsTrainingDead) _arena.agent.RespawnForTraining();
-        if (_arena.opponent != null && _arena.opponent.IsTrainingDead) _arena.opponent.RespawnForTraining();
+        foreach (var actor in _arena.Members)
+            if (actor.IsTrainingDead) actor.RespawnForTraining();
     }
 
     public void ScheduleRespawn(RLEnemyCombatAgent agent)
@@ -213,30 +224,21 @@ public class TrainingMatchManager : MonoBehaviour
             stats.Add(prefix + "Kills", TeamAScore + TeamBScore);
             stats.Add(prefix + "TeamAWin", winner == Team.TeamA ? 1f : 0f);
             stats.Add(prefix + "TeamBWin", winner == Team.TeamB ? 1f : 0f);
-            stats.Add(prefix + "Seconds", Duration - TimeRemaining + 30f - _overtimeLeft);
-            if (Temple)
+            stats.Add(prefix + "Seconds", Elapsed);
+            if (Temple && !Ferry)
             {
                 stats.Add(prefix + "Secured", _secured ? 1f : 0f);
                 stats.Add(prefix + "TotalScore", _point.teamAScore + _point.teamBScore);
             }
         }
         OnMatchEnded?.Invoke(winner);
-        // EndEpisode immediately requests a new spawn. Both agents need the same lesson.
+        _arena.ClearShots();
+        if (_arena.CompleteTrial(winner, Elapsed, TeamAScore, TeamBScore)) return;
+        foreach (var actor in _arena.Members)
+            actor.ApplyMatchOutcome(winner, winReward, lossReward);
+        // EndEpisode immediately requests a new pose. Sample just once for the whole roster.
         ReadLesson();
-
-        if (_arena != null)
-        {
-            if (_arena.agent != null)
-            {
-                _arena.agent.ApplyMatchOutcome(winner, winReward, lossReward);
-                _arena.agent.EndEpisodeOnce();
-            }
-            if (_arena.opponent != null)
-            {
-                _arena.opponent.ApplyMatchOutcome(winner, winReward, lossReward);
-                _arena.opponent.EndEpisodeOnce();
-            }
-        }
+        foreach (var actor in _arena.Members) actor.EndEpisodeOnce();
 
         if (!_restartQueued)
         {
@@ -252,8 +254,7 @@ public class TrainingMatchManager : MonoBehaviour
         {
             _arena.ResetObjectiveState();
             _arena.RerollHeroes();
-            if (_arena.agent != null) _arena.agent.ResyncAfterHeroChange();
-            if (_arena.opponent != null) _arena.opponent.ResyncAfterHeroChange();
+
         }
         StartMatch();
     }

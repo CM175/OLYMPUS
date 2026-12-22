@@ -50,6 +50,23 @@ public sealed class CombatHealthTests
     }
 
     [Test]
+    public void FrontalArmorOnlyReducesIncomingFrontHits()
+    {
+        var health = actor.AddComponent<EnemyHealth>();
+        var hero = actor.AddComponent<Hero>();
+        hero.health = 100;
+        hero.passiveAbility = actor.AddComponent<FrontalArmor>();
+        health.OnHeroLoaded(hero);
+        source.transform.position = Vector3.forward * 3;
+        health.TakeDamage(20, source);
+        Assert.AreEqual(85, health.CurrentHealth);
+        source.transform.position = Vector3.back * 3;
+        health.TakeDamage(20, source);
+        health.TakeDamage(10, null);
+        Assert.AreEqual(55, health.CurrentHealth);
+    }
+
+    [Test]
     public void LethalDamageIsCappedAndReportedOnceBeforeDeath()
     {
         var health = actor.AddComponent<EnemyHealth>();

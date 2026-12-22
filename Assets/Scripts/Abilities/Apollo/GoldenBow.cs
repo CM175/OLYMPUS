@@ -2,6 +2,9 @@ using UnityEngine;
 
 public class GoldenBow : Attack
 {
+    public override bool HealsAllies => true;
+    public override float ChargeDuration => maxChargeTime;
+    public override float ShotSpeed => ProjectileSpeed(arrowPrefab);
     [Header("Charge Settings")]
     public float maxChargeTime = 1.5f;
     private float _chargeStartTime;
@@ -9,6 +12,14 @@ public class GoldenBow : Attack
 
     [Header("Prefabs")]
     public GameObject arrowPrefab;
+
+    public override void AbortHold() => _isCharging = false;
+
+    public override void Cancel()
+    {
+        _isCharging = false;
+        base.Cancel();
+    }
 
     public override void OnPress()
     {
@@ -19,10 +30,12 @@ public class GoldenBow : Attack
     public override void OnRelease()
     {
         if (!_isCharging) return;
+        _isCharging = false;
         if (!CanUse()) return;
 
         float chargeTime = Time.time - _chargeStartTime;
         float chargePercent = Mathf.Clamp01(chargeTime / maxChargeTime);
+        RecordAttack();
         FireArrow(chargePercent);
         StartCooldown();
 
@@ -51,7 +64,7 @@ public class GoldenBow : Attack
 
         GameObject arrow = Instantiate(arrowPrefab, spawnPos, spawnRot);
         SolarArrow arrowScript = arrow.GetComponent<SolarArrow>();
-        arrowScript?.SetAttacker(root.gameObject);
+        arrowScript?.SetAttacker(root.gameObject, this);
         arrowScript?.SetCharge(chargePercent);
     }
 }

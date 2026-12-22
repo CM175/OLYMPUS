@@ -2,6 +2,11 @@ using UnityEngine;
 
 public class TridentStrike : Attack, IInitializable
 {
+    [SerializeField] private float throwRange = 25f;
+    public override float MaximumRange => Mathf.Max(EffectiveRange, throwRange);
+    public override float PreferredRange => Mathf.Min(6f, MaximumRange);
+    public override float ChargeDuration => maxChargeTime;
+    public override float ShotSpeed => ProjectileSpeed(tridentProjectilePrefab);
     [Header("Melee Settings")]
     [SerializeField] private float thrustRadius = 0.6f;
 
@@ -18,6 +23,14 @@ public class TridentStrike : Attack, IInitializable
         _rootTransform = playerRoot.transform;
     }
 
+    public override void AbortHold() => _isCharging = false;
+
+    public override void Cancel()
+    {
+        _isCharging = false;
+        base.Cancel();
+    }
+
     public override void OnPress()
     {
         _isCharging = true;
@@ -27,7 +40,9 @@ public class TridentStrike : Attack, IInitializable
     public override void OnRelease()
     {
         if (!_isCharging) return;
+        _isCharging = false;
         if (!CanUse()) return;
+        RecordAttack();
         float heldDuration = Time.time - _pressStartTime;
         if (heldDuration >= cooldown)
         {
@@ -124,7 +139,7 @@ public class TridentStrike : Attack, IInitializable
         TridentProjectile script = proj.GetComponent<TridentProjectile>();
         if (script != null)
         {
-            script.SetAttacker(_rootTransform.gameObject);
+            script.SetAttacker(_rootTransform.gameObject, this);
             script.SetCharge(chargeRatio);
         }
     }

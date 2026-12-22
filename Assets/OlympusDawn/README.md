@@ -4,10 +4,7 @@ A visual pass for the existing **OlympusGame** scene. The temple uses ivory ston
 
 ## Start here
 
-Use Unity **6000.3.9f1** with the packages already declared by this project. Choose one installation route.
-
-- On the **art/olympus-dawn** branch the files are installed already.
-- On a checkout of **Reinforcement-Learning-AIs** at `4203531`, import `OLYMPUS-Dawn.unitypackage` using **Assets → Import Package → Custom Package**. Keep all items checked. The package requires the existing scene, map generator, hero database, combat scripts, URP and Input System.
+This branch includes gameplay and squad training. Use Unity **6000.3.9f1** as pinned in ProjectSettings. The Dawn art and Styx mode are already installed. See [TRAINING.md](../../TRAINING.md) for the 2v2 pilot, full 5v5 setup, model comparison and deployment. Run **Olympus → AI → Check policy contracts** after import.
 
 After Unity finishes importing, choose **Olympus → Dawn → Play Olympus**. Save any open scene edits if prompted. You can also open `Assets/Scenes/OlympusGame.unity` and press Play. Use the Game view. Changes appear at runtime, so the saved scene looks the same in Edit Mode.
 
@@ -19,7 +16,7 @@ Click a hero and **Deploy**, or use the arrow keys and Enter. Gamepad D-pad and 
 - The sky, drifting cloud layer, warm directional light and distance haze frame the floating temples. Decorative triangles are grouped by finish. They have no colliders or AI components.
 - The geometry pass reads the generated objects under `MapGenerator/Olympus` and runs again after a map rebuild. Ornament proportions are tuned for this scene's 14 by 20 m temple and 7 m seal. Review the dimensions in `DawnGeometry.cs` if you resize the temple.
 - The selection screen uses the current roster and calls the project's character selection manager. The original HUD components keep updating behind hidden canvas groups. Ability cards read cooldowns, current actions and ultimate charge. The draft supports the eight heroes in the current database.
-- Each first-person weapon is a visual attachment to the player camera. The animation reads attack timing. Weapon damage, movement, projectiles, AI, objective rules, team sizes and respawn settings stay with the existing game. The result banner reports the objective's game-over flag. It does not stop the existing simulation.
+- Each first-person weapon is a visual attachment to the player camera. The animation reads attack timing. Olympus starts after deployment and pauses on victory. Use Enter for a rematch or Esc to return to selection. Press F2 on selection to change bot reactions.
 
 ## Tuning
 

@@ -7,13 +7,13 @@ using Unity.AI.Navigation;
 
 namespace OlympusDawn.Styx
 {
-    /// <summary>Opt-in replacement for one play session in OlympusGame. Never runs during training.</summary>
+    /// <summary>Opt-in replacement for one play session in OlympusGame. Training requires an explicit Styx session.</summary>
     [DefaultExecutionOrder(520)]
     public sealed class StyxVoyage : MonoBehaviour
     {
         public const string LaunchKey="CM175.Styx.NextPlay";
         static bool nextVoyage;
-        internal readonly FerryRace Race=new FerryRace();
+        internal FerryRace Race=new FerryRace();
         StyxWorld world;
         MatchManager match;
         CharacterSelectManager select;
@@ -32,6 +32,7 @@ namespace OlympusDawn.Styx
             nextVoyage=UnityEditor.SessionState.GetBool(LaunchKey,false);
             UnityEditor.SessionState.SetBool(LaunchKey,false);
 #endif
+            if (SquadSession.Current.World) nextVoyage = SquadSession.Current.map == "styx";
             SceneManager.sceneLoaded-=OnLoad;
             SceneManager.sceneLoaded+=OnLoad;
         }
@@ -102,7 +103,7 @@ namespace OlympusDawn.Styx
                 foreach(var spawn in root.GetComponentsInChildren<OlympusSpawnPoint>())
                     if(!spawn.transform.IsChildOf(transform)) spawn.gameObject.SetActive(false);
             }
-            match.enabled=false;
+            match.enabled=SquadSession.Current.World;
             match.teamAMaxPlayers=match.teamBMaxPlayers=5;
             match.SetupSpawnPoints();
             if(match.deathSpectatorCamera)
@@ -112,12 +113,29 @@ namespace OlympusDawn.Styx
                 camera.transform.position=new Vector3(14,16,-21);
                 camera.transform.LookAt(Vector3.zero);
             }
-            select.OnHeroConfirmed+=Begin;
+            if (!SquadSession.Current.World) select.OnHeroConfirmed+=Begin;
             return true;
+        }
+
+        TrainingMatchManager training;
+        public void BindTraining(TrainingMatchManager manager)
+        {
+            training = manager;
+            training.OnMatchStarted += ResetRace;
+            ResetRace();
+        }
+
+        void ResetRace()
+        {
+            Race = new FerryRace();
+            Race.Deploy();
+            world.Move(Race);
+            refreshAt = 0;
         }
 
         void Start()
         {
+            if (SquadSession.Current.World) return;
             world.LightCourt();
             if(match.hudController.playerHealth) Begin(null);
         }
@@ -131,6 +149,7 @@ namespace OlympusDawn.Styx
 
         void LateUpdate()
         {
+            if(SquadSession.Current.World && (!training || !training.IsMatchActive)) return;
             if(Race.Finished) return;
             if(Race.State!=FerryRace.Phase.Waiting)
             {
@@ -162,11 +181,16 @@ namespace OlympusDawn.Styx
                         if(actor.team==Team.TeamA) a++; else b++;
                         if(match.hudController.playerHealth && actor.gameObject==match.hudController.playerHealth.gameObject) Escorting=true;
                     }
-                    if(actor.TryGetComponent<NavMeshAgent>(out var agent))
+                    if(!training && actor.TryGetComponent<NavMeshAgent>(out var agent))
                         Escort(actor,agent,inside);
                 }
                 Race.Tick(Time.deltaTime,a,b);
-                if(Race.Finished) End();
+                if(Race.Finished)
+                {
+                    if (!training) End();
+                    else training.FinishMatch(Race.State == FerryRace.Phase.BlueWin ? Team.TeamA :
+                        Race.State == FerryRace.Phase.RedWin ? Team.TeamB : (Team?)null);
+                }
             }
             world.Move(Race);
         }
@@ -231,6 +255,7 @@ namespace OlympusDawn.Styx
 
         void OnDestroy()
         {
+            if(training) training.OnMatchStarted -= ResetRace;
             if(frozen) Time.timeScale=priorScale;
             if(select) select.OnHeroConfirmed-=Begin;
             world?.Dispose();

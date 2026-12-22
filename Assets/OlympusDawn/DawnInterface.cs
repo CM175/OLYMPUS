@@ -165,12 +165,20 @@ namespace OlympusDawn
         void Update()
         {
             if (!bound || deploying) return;
+            if (match && match.Finished)
+            {
+                if (Keyboard.current?.enterKey.wasPressedThisFrame == true) match.Rematch();
+                if (Keyboard.current?.escapeKey.wasPressedThisFrame == true) match.ReturnToSelection();
+                return;
+            }
             bool handled=false;
             ArenaInput(ref handled);
             if (handled || live) return;
             Layout();
             var mouse=Mouse.current;
             var keys=Keyboard.current;
+            if (keys?.f2Key.wasPressedThisFrame == true)
+                SquadSession.Difficulty = (SquadSession.Difficulty + 1) % 3;
             var pad=Gamepad.current;
             Vector2 pointer=mouse!=null ? mouse.position.ReadValue() : new Vector2(-500,-500);
             pointer=new Vector2(pointer.x/scale-left,(Screen.height-pointer.y)/scale-top);
@@ -225,8 +233,28 @@ namespace OlympusDawn
             var matrix=GUI.matrix; var tint=GUI.color; var depth=GUI.depth;
             GUI.depth=-30;
             GUI.matrix=Matrix4x4.TRS(new Vector3(left*scale,top*scale,0),Quaternion.identity,Vector3.one*scale);
-            if(!live) SelectScreen();
-            else PlayScreen();
+            if(!live)
+            {
+                SelectScreen();
+                string level = SquadSession.Difficulty == 0 ? "RELAXED" : SquadSession.Difficulty == 2 ? "FAST" : "STANDARD";
+                Text(1128,55,410,42,"F2     BOT REACTIONS     /     "+level,17,Pale,true);
+            }
+            else if (match && match.Finished)
+            {
+                Box(-left,-top,1600+2*left,900+2*top,Glass);
+                Box(350,240,900,420,Ink);
+                Box(350,240,900,4,Gold);
+                Text(370,280,860,80,match.Winner == PointOwner.TeamA ? "VICTORY" : "DEFEAT",60,Gold,true,TextAnchor.MiddleCenter);
+                Text(370,385,860,50,"TEMPLE     "+match.FinalScore,28,Paper,true,TextAnchor.MiddleCenter);
+                Text(370,455,860,50,"ELIMINATIONS     "+match.BlueKills+"    /    "+match.RedKills,23,Aqua,true,TextAnchor.MiddleCenter);
+                Text(370,555,860,50,"ENTER    Rematch                 ESC    Hero selection",22,Pale,true,TextAnchor.MiddleCenter);
+            }
+            else
+            {
+                PlayScreen();
+                if (match && match.Countdown > 0)
+                    Text(550,260,500,100,Mathf.CeilToInt(match.Countdown).ToString(),80,Gold,true,TextAnchor.MiddleCenter);
+            }
             GUI.matrix=matrix; GUI.color=tint; GUI.depth=depth;
         }
 

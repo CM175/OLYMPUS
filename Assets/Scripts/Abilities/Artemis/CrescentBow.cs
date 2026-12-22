@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class CrescentBow : Attack
 {
+    public override float ChargeDuration => maxChargeTime / Mathf.Max(0.01f, _ultChargeSpeedMultiplier);
+    public override float ShotSpeed => ProjectileSpeed(arrowPrefab);
     [Header("Charge Settings")]
     public float maxChargeTime = 1.5f;
     private float _chargeStartTime;
@@ -28,6 +30,8 @@ public class CrescentBow : Attack
     public override void OnRelease()
     {
         if (!_isCharging) return;
+        _isCharging = false;
+        if (!CanUse()) return;
         float heldDuration = Time.time - _chargeStartTime;
         float effectiveChargeTime = heldDuration * _ultChargeSpeedMultiplier;
         float chargePercent = Mathf.Clamp01(effectiveChargeTime / maxChargeTime);
@@ -37,6 +41,7 @@ public class CrescentBow : Attack
 
     private void TryFireCharged(float chargePercent)
     {
+        RecordAttack();
         FireArrow(chargePercent);
         StartCooldown();
     }
@@ -63,11 +68,13 @@ public class CrescentBow : Attack
         StormArrow stormArrow = arrow.GetComponent<StormArrow>();
         if (stormArrow != null)
         {
-            stormArrow.SetAttacker(root.gameObject);
+            stormArrow.SetAttacker(root.gameObject, this);
             stormArrow.SetCharge(chargePercent);
             stormArrow.piercesTargets = _isUltActive;
         }
     }
+
+    public override void AbortHold() => _isCharging = false;
 
     public override void Cancel()
     {

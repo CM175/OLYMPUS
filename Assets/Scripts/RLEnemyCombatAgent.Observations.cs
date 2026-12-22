@@ -1,5 +1,4 @@
 // Observations: vector sensor layout, hero one-hot, candidate features, nav-mesh edge sensing.
-// Partial class split from the original RLEnemyCombatAgent.cs; behaviour is unchanged.
 
 using UnityEngine;
 using Unity.MLAgents;
@@ -23,6 +22,13 @@ public partial class RLEnemyCombatAgent
 
     public override void CollectObservations(VectorSensor sensor)
     {
+        // Revalidate before serialising. An occluded target must not survive in a stale slot.
+        if (MatchLive && !_isTrainingDead)
+        {
+            ValidateCurrentTarget();
+            ScanSurroundings();
+            _nextPerceptionTime = Time.time + perceptionInterval;
+        }
         // 1. Self state (9 + 2 velocity + HeroSlots hero one-hot)
         sensor.AddObservation(_selfDamageable != null ? (float)_selfDamageable.CurrentHealth / _selfDamageable.MaxHealth : 1f);
         sensor.AddObservation(_movement.IsStunned ? 1f : 0f);
@@ -145,6 +151,7 @@ public partial class RLEnemyCombatAgent
 
         // 8. Target candidates (TargetSlots x CandidateFeatures): nearest enemies, so branch 4 can pick by health, distance, LOS and objective position
         AddCandidateObservations(sensor);
+        if (squad) AddSquadObservations(sensor);
     }
 
     private void AddCandidateObservations(VectorSensor sensor)

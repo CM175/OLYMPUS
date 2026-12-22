@@ -1,8 +1,20 @@
+# OLYMPUS
+
+**Mount Olympus and Styx | Unity 6 URP | 5v5**
+
+Open the project with **6000.3.9f1** as pinned in ProjectSettings. Play [OlympusGame](Assets/Scenes/OlympusGame.unity), choose a hero, then deploy. Press F2 during selection for bot reaction speed. The Desktop Player build starts the game. The Training Player build starts the separate arena.
+
+Read the [squad training guide](TRAINING.md) for the pilot, 5v5 curriculum, checkpoint handling and benchmark. The existing 89-input agent remains available. Train a separate 151-input policy before deploying squad inference.
+
+The original Phase 1 prototype below lives under `Assets/Olympus` and has its own rules, scene and tests. Its tuning and controls apply to the prototype only.
+
+---
+
 # OLYMPUS  /  Phase 1
 
 **Capture the Temple · Mount Olympus · 5v5 · Unity 6 / URP**
 
-Open the extracted `OLYMPUS` directory in Unity Hub with **6000.0.58f1**. Allow package resolution and script compilation. Choose **Olympus → Open Mount Olympus** if the scene does not open automatically. Press **Play**, choose a hero, and click **Enter the Arena**. Standard play is one local keyboard-and-mouse player with four allied bots against five enemy bots. Each team fields all four heroes and duplicates your selection.
+Choose **Olympus → Legacy Prototype → Open Mount Olympus** if the scene does not open automatically. Press **Play**, choose a hero, and click **Enter the Arena**. Standard play is one local keyboard-and-mouse player with four allied bots against five enemy bots. Each team fields all four heroes and duplicates your selection.
 
 **Quick first match.** Pick Zeus, cross the bridge, and hold the gold ring. Use Storm Shield before crossing open ground. Aim at the floor near a cluster of enemies when casting Wrath. Each second of uncontested ownership earns one point. Standing on the seal with an enemy freezes the meter and scoring.
 
@@ -134,7 +146,7 @@ First to 600 wins. Regulation lasts 720 seconds. An uncontested lead at timeout 
 | `Assets/Olympus/Editor/PipelineSetup.cs` | Creates or reuses a URP renderer and pipeline |
 | `Assets/Olympus/Editor/DesktopBuild.cs` | Builds the selected desktop target into `Builds/<target>/` |
 
-The first interactive import attempts to generate **only in a clean, untitled scene**. Use **Olympus → Open Mount Olympus** to create or load `Assets/Olympus/Generated/MountOlympus.unity`. **Olympus → Rebuild Mount Olympus** replaces that generated scene after confirmation. Preserve any manual changes in a differently named scene first. Generation adds the scene to build settings and leaves existing hero assets intact. **Olympus → Build Desktop Player** builds for the active Windows x64, Linux x64 or macOS target with the matching platform module installed.
+Use **Olympus → Legacy Prototype → Open Mount Olympus** to create or load `Assets/Olympus/Generated/MountOlympus.unity`. **Olympus → Legacy Prototype → Rebuild Mount Olympus** replaces that generated scene after confirmation. Preserve any manual changes in a differently named scene first. Generation adds the scene to build settings and leaves existing hero assets intact. Select the generated scene manually in Build Profiles for the prototype. **Olympus → Build Desktop Player** builds OlympusGame for the active Windows x64, Linux x64 or macOS target with the matching platform module installed.
 
 For an automated clean build, set `UNITY` to the path of the licensed Editor binary. Run from the project root, with the interactive Editor closed. The first command regenerates the scene. The second runs EditMode tests. The last builds a Linux player and requires Linux build support.
 

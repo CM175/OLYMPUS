@@ -98,7 +98,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 41e3da4ca54074f4fb96f2aee2842048, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GroundSlam
+  m_EditorClassIdentifier: Assembly-CSharp::EarthshakerHooves
   role: 0
   cooldown: 10
   playerCamera: {fileID: 0}

@@ -11,12 +11,14 @@ public class MoonlightTrap : BaseProjectile
     public LayerMask searchMask; 
     public LayerMask groundLayer; 
     public float checkDistance = 0.4f;
+    public bool Armed => _isArmed;
     private bool _isArmed = false;
 
     protected override void Start()
     {
         groundLayer = LayerMask.GetMask("Ground");
         base.Start();
+        if (rb && !rb.isKinematic) rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
     }
 
     private void OnCollisionEnter(Collision collision)
@@ -36,10 +38,13 @@ public class MoonlightTrap : BaseProjectile
         }
     }
 
-    protected override void OnImpact(Collider other)
+    protected override void OnTriggerEnter(Collider other)
     {
-        
+        // Arming changes the collider into a trigger while still touching the floor.
+        if (!_isArmed) base.OnTriggerEnter(other);
     }
+
+    protected override void OnImpact(Collider other) { /* Damage is resolved by TriggerTrap. */ }
 
     private void ArmTrap()
     {
@@ -49,6 +54,7 @@ public class MoonlightTrap : BaseProjectile
         if (rb != null)
         {
             rb.linearVelocity = Vector3.zero;
+            rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
             rb.isKinematic = true;
         }
         else
@@ -84,7 +90,12 @@ public class MoonlightTrap : BaseProjectile
 
     private bool TriggerTrap(Collider victim)
     {
+        if (!attackerRoot) { Destroy(gameObject); return true; }
+        if (victim.gameObject.layer != LayerMask.NameToLayer("Character")) return false;
         Transform victimRoot = victim.transform.root;
+        if (Physics.Linecast(transform.position + Vector3.up * .1f,
+                victimRoot.position + Vector3.up, groundLayer, QueryTriggerInteraction.Ignore)) return false;
+        if (!victimRoot.TryGetComponent<IDamageable>(out var hp) || hp.IsDead) return false;
         var myTeam = attackerRoot.GetComponent<TeamMember>();
 
 
@@ -92,11 +103,7 @@ public class MoonlightTrap : BaseProjectile
         {
             return false;
         }
-        if (victimRoot.gameObject.layer == LayerMask.NameToLayer("Character"))
-        {
-            Debug.Log($"MoonlightTrap: Triggered by {victimRoot.name}");
-        }
-        ApplyDamage(victim);
+        Ability.WithSource(sourceAbility, () => ApplyDamage(victim));
         
         // OPTIMIZED: Replaced concrete EnemyAI and PlayerController lookups with our unified interface contract hook
         IMovementController movement = victimRoot.GetComponent<IMovementController>();

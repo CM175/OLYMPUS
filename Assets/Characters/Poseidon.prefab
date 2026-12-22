@@ -95,8 +95,8 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8422cfa27767cf54985f5d8008cd8303, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TidalSurge
-  role: 3
+  m_EditorClassIdentifier: Assembly-CSharp::TidalWave
+  role: 0
   cooldown: 8
   playerCamera: {fileID: 0}
   CanBeCancelled: 0
@@ -118,7 +118,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 84423afff87e6b04297991eb2e04701a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UndertowSurge
-  role: 3
+  role: 1
   cooldown: 7
   playerCamera: {fileID: 0}
   CanBeCancelled: 1

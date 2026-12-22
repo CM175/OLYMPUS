@@ -7,6 +7,7 @@ public class BidentPrimary : Attack, IInitializable
     [SerializeField] private float fireRate = 0.3f;
     [SerializeField] private float projectileSpeed = 60f;
 
+    public override float ShotSpeed => projectileSpeed;
     private float _nextFireTime;
     private Transform _rootTransform;
 
@@ -48,7 +49,7 @@ public class BidentPrimary : Attack, IInitializable
             BaseProjectile projectile = boltObj.GetComponent<BaseProjectile>();
             if (projectile != null)
             {
-                projectile.SetAttacker(root.gameObject);
+                projectile.SetAttacker(root.gameObject, this);
                 projectile.damage = damage;
                 projectile.speed = projectileSpeed;
                 projectile.vfxColor = AbilityVfx.Violet;

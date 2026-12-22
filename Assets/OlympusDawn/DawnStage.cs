@@ -30,6 +30,7 @@ namespace OlympusDawn
 
         static void SceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            if (SquadSession.Current.World) return;
             if (scene.path != ArenaPath || mode == LoadSceneMode.Additive || !scene.isLoaded) return;
             if (InScene<DawnStage>(scene)) return;
             var generator = InScene<MapGenerator>(scene);

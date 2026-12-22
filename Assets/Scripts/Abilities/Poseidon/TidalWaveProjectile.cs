@@ -19,6 +19,10 @@ public class TidalWaveProjectile : BaseProjectile
         piercesTargets = true;
     }
 
+    // A wave can touch the floor throughout its lifetime. Stop at raised cover.
+    protected override bool StopsAtGround(Collider other) =>
+        other.ClosestPoint(transform.position).y >= transform.position.y - .05f;
+
     protected override void OnImpact(Collider other)
     {
         Transform targetRoot = other.transform.root;
@@ -26,13 +30,8 @@ public class TidalWaveProjectile : BaseProjectile
         TeamMember myTeam = attackerRoot != null ? attackerRoot.GetComponent<TeamMember>() : null;
         if (myTeam != null && !myTeam.IsEnemy(targetRoot.gameObject)) return;
 
-        if (!_hitTargets.Contains(targetRoot))
-        {
-            ApplyDamage(other);
-            _hitTargets.Add(targetRoot);
-        }
-        
-        
+        if (!_hitTargets.Add(targetRoot)) return;
+        ApplyDamage(other);
 
         IMovementController move = targetRoot.GetComponent<IMovementController>();
         if (move != null)

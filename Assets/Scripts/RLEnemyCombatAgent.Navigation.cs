@@ -1,5 +1,4 @@
 // Navigation and geometry helpers: macro movement, move/objective destinations, objective and range queries.
-// Partial class split from the original RLEnemyCombatAgent.cs; behaviour is unchanged.
 
 using UnityEngine;
 using Unity.MLAgents;
@@ -15,7 +14,8 @@ public partial class RLEnemyCombatAgent
     {
         if (_movement.IsUnderExternalForce || _movement.IsStunned)
             return;
-        if (!_agent.isOnNavMesh) return;
+        if (!_agent || !_agent.enabled || !_agent.isOnNavMesh) return;
+        if (squad && TryTacticalMove()) return;
 
         bool hasObjective = defaultObjective != null;
 
@@ -24,6 +24,12 @@ public partial class RLEnemyCombatAgent
         {
             _agent.stoppingDistance = 0f;
             _agent.SetDestination(ComputeObjectiveDestination());
+            return;
+        }
+
+        if (!_currentTarget && memoryUntil > Time.time && _intent == IntentEngage)
+        {
+            _agent.SetDestination(memoryPosition);
             return;
         }
 
@@ -126,7 +132,7 @@ public partial class RLEnemyCombatAgent
     private float GetCombatRange()
     {
         return _abilityManager != null && _abilityManager.primaryAttack != null
-            ? _abilityManager.primaryAttack.range
+            ? Mathf.Max(.1f, _abilityManager.primaryAttack.MaximumRange)
             : 15f;
     }
 }

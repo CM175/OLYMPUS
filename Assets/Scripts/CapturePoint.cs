@@ -24,6 +24,8 @@ public class CapturePoint : MonoBehaviour
     [Range(0f, 100f)] public float teamBScore = 0f;
     public bool isContested = false;
     public bool isOvertime = false;
+    public TrainingArena WorldTraining { get; set; }
+    public static event System.Action<CapturePoint, PointOwner> Secured;
     public bool isGameOver = false;
 
     private readonly Dictionary<TeamMember, HashSet<Collider>> _contacts = new();
@@ -231,15 +233,14 @@ public class CapturePoint : MonoBehaviour
         isGameOver = true;
         Debug.Log($"Temple secured! Victor: {winner}");
 
-        TrainingArena arena = GetComponentInParent<TrainingArena>();
+        TrainingArena arena = WorldTraining ? WorldTraining : GetComponentInParent<TrainingArena>();
         if (arena != null && arena.MatchManager != null)
         {
             arena.MatchManager.FinishFromObjective(winner);
         }
         else
         {
-            Debug.LogWarning("CapturePoint has no TrainingMatchManager; objective win was not forwarded.", this);
-            this.enabled = true;
+            Secured?.Invoke(this, winner);
         }
     }
 

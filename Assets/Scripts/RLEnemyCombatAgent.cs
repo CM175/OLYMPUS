@@ -1,5 +1,4 @@
 // Core: inspector settings, runtime state, lifecycle (init, episode begin/respawn, update loop, teardown).
-// Partial class split from the original RLEnemyCombatAgent.cs; behaviour is unchanged.
 
 using UnityEngine;
 using Unity.MLAgents;
@@ -25,16 +24,17 @@ public partial class RLEnemyCombatAgent : Agent
     // aiming and attacking at any opponent in range still work, so it can capture while shooting).
     private const int IntentEngage = 0;
     private const int IntentObjective = 1;
-    private const int IntentActions = 2;
+    private int IntentActions => squad ? 5 : 2;
     private int _intent = IntentEngage;
     private int _epObjectiveIntent;
 
     // Branch 4 = target choice: which of the TargetSlots nearest visible enemies to focus (slot 0 = nearest).
     // Branch sizes must be { 5, 6, 9, IntentActions, TargetSlots }; vector observation size must be ExpectedObservationSize.
-    private const int TargetSlots = 3;
+    private int TargetSlots => squad ? 5 : 3;
     private const int CandidateFeatures = 9;
-    private const int ExpectedObservationSize = 89;   // 55 original + 2 objective context + 4 team context + 1 last intent + TargetSlots * CandidateFeatures
-    private static readonly int[] ExpectedBranchSizes = { 5, 6, 9, IntentActions, TargetSlots };
+    private int ExpectedObservationSize => squad ? SquadSize : 89;   // 55 original + 2 objective context + 4 team context + 1 last intent + TargetSlots * CandidateFeatures
+    private static readonly int[] LegacyBranches = { 5, 6, 9, 2, 3 };
+    private int[] ExpectedBranchSizes => squad ? SquadBranches : LegacyBranches;
     private const float ObjectiveShapingRange = 50f;
     private const float CountNorm = 5f;
 
@@ -179,6 +179,7 @@ public partial class RLEnemyCombatAgent : Agent
 
     protected override void Awake()
     {
+        base.Awake();
         CacheSpawnPosition();
     }
 
@@ -211,10 +212,14 @@ public partial class RLEnemyCombatAgent : Agent
     {
         _agent = GetComponent<NavMeshAgent>();
         _movement = GetComponent<AIMovementController>();
+        firepoint = GetComponentInChildren<Camera>(true)?.transform;
+        if (firepoint == transform) firepoint = null;
+        _movement.AimPoint = firepoint;
         _abilityManager = GetComponent<AbilityManager>();
         _teamMember = GetComponent<TeamMember>();
         _selfDamageable = GetComponent<IDamageable>();
         _selfHeroManager = GetComponent<HeroManager>();
+        _abilityManager.Started += OnCastStarted;
         ValidateBrainSetup();
         EnforceRewardSanity();
 
@@ -265,7 +270,7 @@ public partial class RLEnemyCombatAgent : Agent
         _nextNavTime = 0f;
         _lastObservedControl = PointOwner.Neutral;
 
-        ReleasePrimary();
+        _primaryHeld = false;
         if (_abilityManager != null)
             _abilityManager.InterruptAllAbilities();
 
@@ -301,8 +306,12 @@ public partial class RLEnemyCombatAgent : Agent
     {
         if (_isTrainingDead || !MatchLive) return;
 
-        UpdatePrimaryHold();
         RefreshPerception();
+        UpdatePrimaryHold();
+        if (_agent && _agent.enabled && _agent.isOnNavMesh && _agent.hasPath && !_agent.pathPending &&
+            !_agent.isStopped && !_movement.IsStunned && !_movement.IsRooted && !_movement.IsDashing &&
+            _agent.remainingDistance > _agent.stoppingDistance + 1f && _agent.velocity.sqrMagnitude < .04f)
+            _stuckTime += Time.deltaTime;
         UpdateTargetVelocity();
         UpdateLineOfSight();
         if (Time.time >= _nextNavTime)
@@ -318,7 +327,12 @@ public partial class RLEnemyCombatAgent : Agent
 
     private void ResetDecisionState()
     {
+        if (_teamMember) _teamMember.ResetSound();
         _intent = IntentEngage;
+        memoryUntil = 0;
+        ally = null;
+        if (firepoint) firepoint.localRotation = Quaternion.identity;
+        firePitch = 0;
         _lastOnPointTime = -1000f;
         _hasPrevObjPotential = false;
         _hasPrevRetreat = false;
@@ -367,7 +381,7 @@ public partial class RLEnemyCombatAgent : Agent
         if (_arena != null)
             _arena.GetSpawnPose(this, out spawnPosition, out spawnRotation);
 
-        ReleasePrimary();
+        _primaryHeld = false;
         if (_abilityManager != null)
             _abilityManager.InterruptAllAbilities();
 
@@ -411,7 +425,7 @@ public partial class RLEnemyCombatAgent : Agent
     {
         _lastHealCheckHp = -1;
         _lastObservedControl = PointOwner.Neutral;
-        ReleasePrimary();
+        _primaryHeld = false;
         if (_abilityManager != null)
             _abilityManager.InterruptAllAbilities();
         if (_arena != null && TryGetComponent<PlayerStats>(out var stats))
@@ -426,6 +440,7 @@ public partial class RLEnemyCombatAgent : Agent
 
     private void OnDestroy()
     {
+        if (_abilityManager) _abilityManager.Started -= OnCastStarted;
         if (_selfDamageable != null)
         {
             _selfDamageable.OnDamageReceived -= HandleSelfDamageTaken;

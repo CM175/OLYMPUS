@@ -120,7 +120,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7cb2d8d7e3eb94d45a8f06cd031a3ef2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FrontalArmor
-  role: 1
+  role: 2
   cooldown: 0
   playerCamera: {fileID: 0}
   CanBeCancelled: 0
@@ -298,7 +298,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9cbc96890fa5523449296b53ea9a6549, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: '::'
+  m_EditorClassIdentifier: Assembly-CSharp::SpearThrust
   role: 0
   cooldown: 0.5
   playerCamera: {fileID: 0}

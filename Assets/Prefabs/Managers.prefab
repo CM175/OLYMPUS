@@ -62,8 +62,8 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
-  teamAMaxPlayers: 2
-  teamBMaxPlayers: 1
+  teamAMaxPlayers: 5
+  teamBMaxPlayers: 5
   playerRespawnDelay: 5
   aiRespawnDelay: 5
   deathSpectatorCamera: {fileID: 0}

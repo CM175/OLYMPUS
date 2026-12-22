@@ -1,5 +1,4 @@
 // Actions: decoding the 5 discrete branches, action masking, aim, combat slots, primary hold, heuristic controls.
-// Partial class split from the original RLEnemyCombatAgent.cs; behaviour is unchanged.
 
 using UnityEngine;
 using Unity.MLAgents;
@@ -21,7 +20,7 @@ public partial class RLEnemyCombatAgent
         MaskAbilitySlot(actionMask, 5, _abilityManager.ultimateAbility, exclusiveLocked);
 
         // Never offer "hold primary" when nothing is in reach. Action 0 (release) stays enabled, so branch 1 is never fully masked.
-        if (gatePrimaryByRange && !PrimaryInRange(primaryRangeSlack))
+        if (gatePrimaryByRange && !PrimaryInRange(primaryRangeSlack) && !CanSupport())
             actionMask.SetActionEnabled(1, 1, false);
 
         if (!allowMobilityWithoutTarget && _currentTarget == null)
@@ -29,6 +28,16 @@ public partial class RLEnemyCombatAgent
 
         if (defaultObjective == null)
             actionMask.SetActionEnabled(3, IntentObjective, false);   // nothing to go to
+
+        if (squad)
+        {
+            if (!ally) actionMask.SetActionEnabled(3, 3, false);
+            if (_candidateCount == 0 && Time.time >= memoryUntil)
+            {
+                actionMask.SetActionEnabled(3, 2, false);
+                actionMask.SetActionEnabled(3, 4, false);
+            }
+        }
 
         // Branch 4: only slots that hold an enemy. Slot 0 stays enabled so the branch is never fully masked.
         for (int i = 1; i < TargetSlots; i++)
@@ -44,8 +53,13 @@ public partial class RLEnemyCombatAgent
             actionMask.SetActionEnabled(1, actionIndex, false);
     }
 
+    private bool CanSupport() => squad && ally && allyHealth < .98f && _abilityManager.primaryAttack &&
+        _abilityManager.primaryAttack.HealsAllies && HasLineOfSightTo(ally) &&
+        Vector3.Distance(transform.position, ally.position) <= GetCombatRange();
+
     private bool PrimaryInRange(float slack)
     {
+        if (_intent == 3 && CanSupport()) return true;
         if (_currentTarget == null) return false;
         return Vector3.Distance(transform.position, _currentTarget.position) <= Mathf.Max(GetCombatRange() * slack, 0.01f);
     }
@@ -63,9 +77,9 @@ public partial class RLEnemyCombatAgent
         }
 
         var discreteActions = actions.DiscreteActions;
-        if (discreteActions.Length < 5)
+        if (discreteActions.Length < ExpectedBranchSizes.Length)
         {
-            Debug.LogError($"RLEnemyCombatAgent requires 5 discrete branches (aim 5, combat 6, move 9, intent 2, target {TargetSlots}), but received {discreteActions.Length}.");
+            Debug.LogError($"Agent requires {ExpectedBranchSizes.Length} discrete branches, but received {discreteActions.Length}.");
             return;
         }
 
@@ -88,10 +102,12 @@ public partial class RLEnemyCombatAgent
         // Branch 4: Target selection
         if (policyPicksTarget) ApplyTargetChoice(discreteActions[4]);
 
-        if (_currentTarget == null)
+        bool healing = _intent == 3 && CanSupport() && discreteActions[1] <= 1;
+        Transform aimTarget = healing ? ally : _currentTarget;
+        if (!aimTarget)
         {
             _hasAimTarget = false;
-            ReleasePrimary();   // a held primary used to keep swinging after the target was lost
+            AbortHold();
             // Heals, shields and mobility don't need a target; only the primary attack does.
             int noTargetAction = discreteActions[1];
             bool blockedMobility = noTargetAction == 4 && !allowMobilityWithoutTarget;   // target may have been lost after the mask was written
@@ -104,7 +120,15 @@ public partial class RLEnemyCombatAgent
         // Branch 0: Aim
         int aimAction = discreteActions[0];
         float aimAngleOffset = (aimAction - 2) * (maxAimLeadAngle * 0.5f);   // 5 options: -max, -max/2, 0, +max/2, +max
-        Vector3 directionToTarget = _currentTarget.position - transform.position;
+        Vector3 origin = firepoint ? firepoint.position : transform.position + Vector3.up * 1.5f;
+        Vector3 directionToTarget = aimTarget.position + Vector3.up * 1.2f - origin;
+        float speed = _abilityManager.primaryAttack ? _abilityManager.primaryAttack.ShotSpeed : 0f;
+        if (speed > 0f && !healing)
+            directionToTarget += Vector3.ClampMagnitude(_targetVelocity, 14f) * Mathf.Min(.65f, directionToTarget.magnitude / speed);
+        float elevation = Mathf.Atan2(directionToTarget.y, new Vector2(directionToTarget.x, directionToTarget.z).magnitude) * Mathf.Rad2Deg;
+        firePitch = Mathf.Clamp(-elevation + (squad ? (discreteActions[5] - 2) * 3f : 0f), -75f, 75f);
+        if (!_arena && SquadSession.Difficulty == 0) aimAngleOffset += Random.Range(-5f, 5f);
+        if (firepoint) firepoint.localRotation = Quaternion.Euler(firePitch, 0, 0);
         directionToTarget.y = 0f;
 
         if (directionToTarget.sqrMagnitude > 0.001f)
@@ -127,6 +151,8 @@ public partial class RLEnemyCombatAgent
 
     private void ApplyAimRotation()
     {
+        if (firepoint && !_hasAimTarget)
+            firepoint.localRotation = Quaternion.RotateTowards(firepoint.localRotation, Quaternion.identity, 180f * Time.deltaTime);
         Quaternion desired;
         if (_hasAimTarget) desired = _desiredAimRotation;
         else if (!TryGetTravelRotation(out desired)) return;
@@ -175,12 +201,15 @@ public partial class RLEnemyCombatAgent
 
         targetAbility.Use();
 
-        // Use() silently refuses (stunned, etc.), so only count it if it really started
-        if (targetAbility.isExecuting || targetAbility.IsOnCooldown())
-        {
-            _epAbilityUses++;
-            OpenAbilityWindow(targetAbility);
-        }
+    }
+
+    private void OnCastStarted(Ability ability)
+    {
+        if (!MatchLive || _isTrainingDead || (ability != _abilityManager.primaryAbility &&
+            ability != _abilityManager.secondaryAbility && ability != _abilityManager.mobilityAbility &&
+            ability != _abilityManager.ultimateAbility)) return;
+        _epAbilityUses++;
+        OpenAbilityWindow(ability);
     }
 
     // The primary attack is driven exactly like a player's mouse button: press starts it (Attack.Update then fires it
@@ -196,7 +225,14 @@ public partial class RLEnemyCombatAgent
         atk.OnPress();
         _primaryHeld = true;
         _primaryHeldSince = Time.time;
-        _epAttackUses++;
+
+    }
+
+    private void AbortHold()
+    {
+        if (!_primaryHeld) return;
+        _primaryHeld = false;
+        if (_abilityManager.primaryAttack) _abilityManager.primaryAttack.AbortHold();
     }
 
     private void ReleasePrimary()
@@ -217,9 +253,10 @@ public partial class RLEnemyCombatAgent
             return;
         }
 
-        if (gatePrimaryByRange && !PrimaryInRange(primaryRangeSlack * 1.25f))
+        if ((!_currentTarget && !(_intent == 3 && CanSupport())) ||
+            (gatePrimaryByRange && !PrimaryInRange(primaryRangeSlack * 1.25f)))
         {
-            ReleasePrimary();   // hysteresis: starts at slack, stops at slack * 1.25, so it doesn't flicker at the edge
+            AbortHold();
             return;
         }
 
@@ -228,12 +265,7 @@ public partial class RLEnemyCombatAgent
             ReleasePrimary();   // fully charged: loose the arrow
     }
 
-    private static float GetChargeTime(Attack atk)
-    {
-        if (atk is GoldenBow golden) return golden.maxChargeTime;
-        if (atk is CrescentBow crescent) return crescent.maxChargeTime;
-        return 0f;
-    }
+    private static float GetChargeTime(Attack atk) => atk ? atk.ChargeDuration : 0f;
 
     public override void Heuristic(in ActionBuffers actionsOut)
     {
@@ -259,6 +291,7 @@ public partial class RLEnemyCombatAgent
         if (discreteActions.Length > 3)
             discreteActions[3] = Input.GetKey(KeyCode.O) ? IntentObjective : IntentEngage;   // hold O = go to objective
 
+        if (discreteActions.Length > 5) discreteActions[5] = 2;
         if (discreteActions.Length > 4)
             discreteActions[4] = 0;   // nearest enemy
     }

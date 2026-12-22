@@ -11,8 +11,11 @@ public class AbilityManager : MonoBehaviour
     public Ability mobilityAbility;
     public Ultimate ultimateAbility;
 
-    private Ability[] abilities => new[] { primaryAbility, secondaryAbility, mobilityAbility, ultimateAbility };
+    public event System.Action<Ability> Started;
+    internal void NotifyStarted(Ability ability) => Started?.Invoke(ability);
     private InputSystem_Actions _input;
+    private PlayerHealth human;
+    private bool LockedInput => human && human.matchManager && human.matchManager.InputLocked;
 
     // Store references so we can unsubscribe correctly
     private System.Action<InputAction.CallbackContext> _onAttack;
@@ -25,10 +28,12 @@ public class AbilityManager : MonoBehaviour
     private void Awake()
     {
         if (!isPlayer) return; 
+        human = GetComponent<PlayerHealth>();
         _input = new InputSystem_Actions();
         // Changed: Call StartCharging on press, but Use/Activate on release
         _onAttack = ctx =>
         {
+            if (LockedInput) return;
             if (ctx.started)
                 primaryAttack?.OnPress();
 
@@ -36,10 +41,10 @@ public class AbilityManager : MonoBehaviour
                 primaryAttack?.OnRelease();
         };
         
-        _onPrimary = _ => primaryAbility?.Use();
-        _onSecondary = _ => secondaryAbility?.Use();
-        _onMobility  = _ => mobilityAbility?.Use();
-        _onUltimate  = _ => ultimateAbility?.Use();
+        _onPrimary = _ => { if (!LockedInput) primaryAbility?.Use(); };
+        _onSecondary = _ => { if (!LockedInput) secondaryAbility?.Use(); };
+        _onMobility  = _ => { if (!LockedInput) mobilityAbility?.Use(); };
+        _onUltimate  = _ => { if (!LockedInput) ultimateAbility?.Use(); };
     }
 
     private void OnEnable()
@@ -75,38 +80,21 @@ public class AbilityManager : MonoBehaviour
 
     }
 
-    public bool HasActiveExclusiveAbility()
-    {
-        // Check primary weapon attacks
-        if (primaryAttack != null && primaryAttack.isExecuting && primaryAttack.exclusiveState) return true;
-
-        // Loop through standard utility/mobility ability arrays safely
-        if (abilities != null)
-        {
-            foreach (var ability in abilities)
-            {
-                if (ability != null && ability.isExecuting && ability.exclusiveState)
-                {
-                    return true;
-                }
-            }
-        }
-
-        // Check ultimate active window states
-        if (ultimateAbility != null && ultimateAbility.isExecuting && ultimateAbility.exclusiveState) return true;
-
-        return false;
-    }
+    private static bool Locked(Ability a) => a && a.isExecuting && a.exclusiveState;
+    public bool HasActiveExclusiveAbility() => Locked(primaryAttack) || Locked(primaryAbility)
+        || Locked(secondaryAbility) || Locked(mobilityAbility) || Locked(ultimateAbility);
 
     public void InterruptAllAbilities()
     {
-        if (primaryAttack != null) primaryAttack.Cancel();
-        if (abilities != null)
-        {
-            foreach (var ability in abilities)
-            {
-                if (ability != null && ability.isExecuting) ability.Cancel();
-            }
-        }
+        if (primaryAttack) { primaryAttack.isHolding = false; primaryAttack.Cancel(); }
+        CancelActive(primaryAbility);
+        CancelActive(secondaryAbility);
+        CancelActive(mobilityAbility);
+        CancelActive(ultimateAbility);
+    }
+
+    private static void CancelActive(Ability a)
+    {
+        if (a && a.isExecuting) a.Cancel();
     }
 }

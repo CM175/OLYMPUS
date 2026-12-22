@@ -30,7 +30,7 @@ public class SpearThrow : Ability
         SpearProjectile projectile = spearObj.GetComponent<SpearProjectile>();
         if (projectile != null)
         {
-            projectile.SetAttacker(root.gameObject);
+            projectile.SetAttacker(root.gameObject, this);
             projectile.damage = damage; // multiplier applied on impact by BaseProjectile
         }
         StartCooldown();

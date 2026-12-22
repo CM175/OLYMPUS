@@ -35,7 +35,7 @@ public class DaggerProjectile : BaseProjectile
 
         Transform targetRoot = other.transform.root;
         var myTeam = attackerRoot != null ? attackerRoot.GetComponent<TeamMember>() : null;
-        if (myTeam != null && !myTeam.IsEnemy(targetRoot.gameObject)) return;
+        if (myTeam != null && other.transform.root.TryGetComponent<TeamMember>(out _) && !myTeam.IsEnemy(targetRoot.gameObject)) return;
 
         // Destroy is deferred. Ignore any further body contacts this frame.
         if (!piercesTargets) _hasImpacted = true;

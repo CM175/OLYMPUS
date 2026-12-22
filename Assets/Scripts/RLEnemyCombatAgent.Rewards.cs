@@ -1,5 +1,4 @@
 // Rewards: objective/range/retreat shaping, heal reward, damage/kill/death handlers, match outcome.
-// Partial class split from the original RLEnemyCombatAgent.cs; behaviour is unchanged.
 
 using UnityEngine;
 using Unity.MLAgents;
@@ -41,7 +40,12 @@ public partial class RLEnemyCombatAgent
     private void EvaluateObjectiveRewards()
     {
         if (defaultObjective == null || _teamMember == null) return;
-        if (!defaultObjective.TryGetComponent<CapturePoint>(out var capPoint)) return;
+        if (!defaultObjective.TryGetComponent<CapturePoint>(out var capPoint))
+        {
+            _epTime += Time.deltaTime;
+            if (FlatDistance(transform.position, defaultObjective.position) <= 5f) _epOnPointTime += Time.deltaTime;
+            return;
+        }
 
         // Between matches the point is reset after OnEpisodeBegin has already run: resync instead of rewarding the reset.
         if (!MatchLive)
@@ -152,7 +156,7 @@ public partial class RLEnemyCombatAgent
         }
 
         float range = GetCombatRange();
-        float ideal = range * 0.7f;
+        float ideal = _abilityManager.primaryAttack ? _abilityManager.primaryAttack.PreferredRange : range * 0.7f;
         float dist = Vector3.Distance(transform.position, _currentTarget.position);
         bool melee = range <= meleeRangeThreshold;
         // Melee: only closing the gap matters, and the signal is boosted (a 25 m approach to a 2 m ideal is otherwise worth ~0.1 total).
@@ -204,6 +208,7 @@ public partial class RLEnemyCombatAgent
         if (live)
         {
             _epDied += 1f;
+            if (!killer || killer == gameObject) _environmentDeaths++;
             AddReward(deathPenalty);
         }
         _hasAimTarget = false;
@@ -212,7 +217,7 @@ public partial class RLEnemyCombatAgent
         UnsubscribeFromTarget();
         _currentTarget = null;
         _targetDamageable = null;
-        ReleasePrimary();
+        _primaryHeld = false;
 
         if (_abilityManager != null)
             _abilityManager.InterruptAllAbilities();
@@ -239,22 +244,12 @@ public partial class RLEnemyCombatAgent
 
             _arena.MatchManager.ScheduleRespawn(this);
         }
-        else
-        {
-            Debug.LogWarning($"{name} died, but no TrainingMatchManager is assigned; it cannot respawn.", this);
-        }
+
     }
 
     private void HandleTargetDeath(GameObject killer)
     {
-        bool wasKilledByThisAgent = killer != null && killer.transform.root == transform.root;
-
-        if (wasKilledByThisAgent && MatchLive)
-        {
-            AddReward(killReward);
-            _epKilled += 1f;
-        }
-
+        memoryUntil = 0f;
         // The victim handles the elimination and respawn. A kill does not end either episode.
         UnsubscribeFromTarget();
         _currentTarget = null;
@@ -281,15 +276,37 @@ public partial class RLEnemyCombatAgent
         AddReward(won ? winRewardValue : lossRewardValue);
     }
 
-    private void HandleTargetDamageTaken(int damage, GameObject attacker)
-    {
-        if (_targetDamageable == null) return;
+    private bool CanCredit(CombatHealth target) =>
+        MatchLive && target && (_arena == null || _arena.Contains(target.transform));
 
-        if (!MatchLive) return;
-        if (attacker == null || attacker.transform.root != transform.root) return;
-        float fraction = damage / (float)Mathf.Max(1, _targetDamageable.MaxHealth);
+    // Called at the point of actual HP loss. Piercing, splash and delayed hits survive target changes.
+    public void RecordHit(CombatHealth target, int damage, bool lethal, Ability source)
+    {
+        if (!CanCredit(target)) return;
+        float fraction = damage / (float)Mathf.Max(1, target.MaxHealth);
         _epDamageDealt += fraction;
+        MarkEffectiveAttack();
+        _rawDamage += damage;
         AddReward(damageDealtReward * fraction);
-        CreditAbilityDamage(fraction);
+        CreditAbilityDamage(fraction, source);
+        if (!lethal) return;
+        _epKilled++;
+        AddReward(killReward);
+    }
+
+    public void RecordHeal(CombatHealth target, int restored)
+    {
+        if (!CanCredit(target) || _teamMember.IsEnemy(target.gameObject)) return;
+        float fraction = restored / (float)Mathf.Max(1, target.MaxHealth);
+        MarkEffectiveAttack();
+        _allyHealing += fraction;
+        AddReward(healReward * fraction);
+    }
+
+    public void RecordAssist(CombatHealth target)
+    {
+        if (!CanCredit(target)) return;
+        _assists++;
+        AddReward(killReward * .25f);
     }
 }

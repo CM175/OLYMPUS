@@ -38,6 +38,7 @@ public class AIMovementController : MonoBehaviour, IMovementController
     private bool _isStunned;
     private bool _isUnderExternalForce;
 
+    internal float SpawnSpeedMultiplier { get; set; } = 1f;
     private float _speedMultiplier = 1f;
     private float _gravityMultiplier = 1f;
     private float _preSlowMultiplier = 1f;
@@ -186,8 +187,7 @@ public class AIMovementController : MonoBehaviour, IMovementController
 
         _velocity = Vector3.zero;
         _gravityMultiplier = 1f;
-        _speedMultiplier = 1f;
-        _preSlowMultiplier = 1f;
+        _speedMultiplier = _preSlowMultiplier = SpawnSpeedMultiplier;
 
         _rootEndTime = 0f; 
         _wasRooted = false;
@@ -233,7 +233,7 @@ public class AIMovementController : MonoBehaviour, IMovementController
                 );
             }
 
-            _agent.speed = _baseSpeed;
+            _agent.speed = _baseSpeed * SpawnSpeedMultiplier;
             _agent.ResetPath();
             _agent.velocity = Vector3.zero;
             _agent.isStopped = false;
@@ -312,7 +312,8 @@ public class AIMovementController : MonoBehaviour, IMovementController
         _stunCoroutine = StartCoroutine(StunRoutine(duration));
     }
 
-    public Vector3 GetAimDirection() => transform.forward;
+    public Transform AimPoint { get; set; }
+    public Vector3 GetAimDirection() => AimPoint ? AimPoint.forward : transform.forward;
 
     private void ApplyAirPhysics()
     {

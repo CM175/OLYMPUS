@@ -9,6 +9,7 @@ public class WingedDaggers : Attack
     [SerializeField] private float burstInterval = 0.08f; // Time between each dagger in the burst
     [SerializeField] private float fireCooldown = 1f;   // Cooldown after a full burst
 
+    public override float ShotSpeed => ProjectileSpeed(daggerPrefab);
     private float _nextCanUseTime;
     private Transform _rootTransform;
 
@@ -52,7 +53,7 @@ public class WingedDaggers : Attack
                 DaggerProjectile proj = dagger.GetComponent<DaggerProjectile>();
                 if (proj != null)
                 {
-                    proj.SetAttacker(root.gameObject);
+                    proj.SetAttacker(root.gameObject, this);
                     proj.damage = damage;
                     proj.SetSpawnPosition(spawnPos);
                 }

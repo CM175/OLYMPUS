@@ -31,7 +31,7 @@ public class TidalWave : Ability, IInitializable
         TidalWaveProjectile waveScript = wave.GetComponent<TidalWaveProjectile>();
         if (waveScript != null)
         {
-            waveScript.SetAttacker(_rootTransform.gameObject);
+            waveScript.SetAttacker(_rootTransform.gameObject, this);
         }
 
         StartCooldown();

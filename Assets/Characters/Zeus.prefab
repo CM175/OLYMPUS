@@ -146,7 +146,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ca2d743a692eb9d4db4ff8427fcc36c0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SkyCharge
-  role: 0
+  role: 1
   cooldown: 8
   playerCamera: {fileID: 0}
   CanBeCancelled: 0

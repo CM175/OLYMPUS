@@ -1,12 +1,15 @@
 
 using System.Collections;
+using System.Collections.Generic;
+using Unity.InferenceEngine;
+using System.IO;
 using UnityEngine;
 using UnityEngine.AI;
 using Unity.MLAgents;
 using Unity.MLAgents.Policies;
 
 /// <summary>
-/// One self-contained training cell: an agent, an opponent agent,
+/// One training cell with a configurable roster
 /// and the bounds they fight in.
 /// </summary>
 [DefaultExecutionOrder(-1000)]
@@ -37,182 +40,108 @@ public class TrainingArena : MonoBehaviour
     public float spawnMargin = 2f;
     public Vector2 spawnDistanceRange = new Vector2(6f, 18f);
 
-    private bool _spawnedAgent;
-    private bool _spawnedOpponent;
     private GameObject _spawnHolder;
+    private readonly List<RLEnemyCombatAgent> members = new();
+    private readonly List<GameObject> spawned = new();
+    private readonly List<GameObject> obstacles = new();
+    private readonly List<BaseProjectile> projectiles = new();
+    private MatchManager world;
+    private SquadSession settings;
+    private int pairIndex;
+    private string benchmarkFile;
+    private float previousTimeScale;
+    private int spawnAnchor;
+    private Vector3 initialObjective;
+    public Transform Objective => objective ? objective : transform;
+    public IReadOnlyList<RLEnemyCombatAgent> Members => members;
+    public bool Contains(Transform t) => t && t.root.TryGetComponent<TeamMember>(out var member) && member.Arena == this;
+    public void Track(BaseProjectile projectile) => projectiles.Add(projectile);
 
-    public Transform Objective => objective != null ? objective : transform;
-
-    /// <summary>
-    /// True if the transform belongs to this arena's agent or opponent.
-    /// </summary>
-    public bool Contains(Transform t)
+    public static void FromScene(MatchManager match, Transform point)
     {
-        if (t == null)
-            return false;
-
-        Transform root = t.root;
-
-        return (agent != null && root == agent.transform.root) ||
-               (opponent != null && root == opponent.transform.root);
+        var root = new GameObject("Training | Live arena");
+        root.SetActive(false);
+        var arena = root.AddComponent<TrainingArena>();
+        arena.world = match;
+        arena.objective = point;
+        arena.agentPrefab = arena.opponentPrefab = match.aiBotRootPrefab.GetComponent<RLEnemyCombatAgent>();
+        arena.characterDatabase = match.characterDatabase;
+        arena.matchManager = root.AddComponent<TrainingMatchManager>();
+        if (point.TryGetComponent<CapturePoint>(out var cp)) cp.WorldTraining = arena;
+        root.SetActive(true);
+        if (SquadSession.Current.map == "styx")
+        {
+            var voyage = FindFirstObjectByType<OlympusDawn.Styx.StyxVoyage>();
+            if (!voyage) throw new System.InvalidOperationException("Styx failed to initialise.");
+            voyage.BindTraining(arena.matchManager);
+        }
     }
 
     private void Awake()
     {
+        settings = SquadSession.Current;
+        if (settings.World != (world != null))
+            throw new System.InvalidOperationException("Wrong scene for the selected training map.");
+        if (!settings.ClaimCell()) { gameObject.SetActive(false); return; }
+        if (settings.benchmark > 0)
+        {
+            previousTimeScale = Time.timeScale;
+            Time.timeScale = 5f;
+            benchmarkFile = Path.Combine(Application.persistentDataPath,
+                $"OlympusBenchmark-{System.DateTime.UtcNow:yyyyMMdd-HHmmss-fffffff}.csv");
+        }
         AbilityVfx.Suppressed = true;
-
-        // Spawn agents under an inactive holder.
-        // Their Awake and OnEnable methods won't run until activated.
-
-        if (agent == null && agentPrefab != null)
+        if (!matchManager) matchManager = GetComponent<TrainingMatchManager>();
+        if (!matchManager) matchManager = gameObject.AddComponent<TrainingMatchManager>();
+        initialObjective = Objective.position;
+        for (int slot = 0; slot < settings.players; slot++)
         {
-            agent = SpawnDormant(
-                agentPrefab,
-                transform.position,
-                name + "_Agent"
-            );
-
-            _spawnedAgent = true;
+            var blue = Register(slot == 0 ? opponent : null, opponentPrefab, Team.TeamA, slot);
+            var red = Register(slot == 0 ? agent : null, agentPrefab, Team.TeamB, slot);
+            if (slot == 0) { opponent = blue; agent = red; }
         }
+    }
 
-        if (opponent == null && opponentPrefab != null)
+    private RLEnemyCombatAgent Register(RLEnemyCombatAgent actor, RLEnemyCombatAgent prefab, Team side, int slot)
+    {
+        if (!actor)
         {
-            opponent = SpawnDormant(
-                opponentPrefab,
-                transform.position + Vector3.up,
-                name + "_Opponent"
-            );
-
-            _spawnedOpponent = true;
+            if (!prefab) throw new System.InvalidOperationException("Missing enemy prefab in " + name);
+            actor = SpawnDormant(prefab, transform.position, $"{name}_{side}_{slot}");
+            spawned.Add(actor.gameObject);
         }
-
-        // Configure opponent before activation.
-        if (opponent != null)
+        var member = actor.GetComponent<TeamMember>();
+        member.team = side;
+        member.Arena = this;
+        actor.SetArena(this);
+        actor.GetComponent<EnemyHealth>().isTrainingDummy = true;
+        var bp = actor.GetComponent<BehaviorParameters>();
+        bp.TeamId = (int)side;
+        if (settings.squad)
         {
-            if (opponent.TryGetComponent<TeamMember>(out var oppTeam))
-                oppTeam.team = Team.TeamA;
-
-            opponent.SetArena(this);
-
-            if (opponent.TryGetComponent<EnemyHealth>(out var oppHealth))
-                oppHealth.isTrainingDummy = true;
-
-            if (opponent.TryGetComponent<BehaviorParameters>(out var oppParams))
-                oppParams.TeamId = 0;
+            var id = settings.benchmark == 0 ? "SquadAgent" : side == Team.TeamB ? "SquadOpponent" : "SquadCandidate";
+            var model = settings.benchmark > 0 ? Resources.Load<ModelAsset>(id) : null;
+            if (settings.benchmark > 0 && !model) throw new System.InvalidOperationException("Missing Resources/" + id);
+            bp.DeterministicInference = settings.benchmark > 0;
+            actor.ConfigureSquad(model, id);
         }
-
-        // Configure agent before activation.
-        if (agent != null)
-        {
-            if (agent.TryGetComponent<TeamMember>(out var agentTeam))
-                agentTeam.team = Team.TeamB;
-
-            agent.SetArena(this);
-
-            if (agent.TryGetComponent<EnemyHealth>(out var agentHealth))
-                agentHealth.isTrainingDummy = true;
-
-            if (agent.TryGetComponent<BehaviorParameters>(out var agentParams))
-                agentParams.TeamId = 1;
-        }
-
-        // Get or create the match manager.
-        if (matchManager == null)
-            matchManager = GetComponent<TrainingMatchManager>();
-
-        if (matchManager == null)
-            matchManager = gameObject.AddComponent<TrainingMatchManager>();
+        members.Add(actor);
+        return actor;
     }
 
     private void Start()
     {
-        // NavMeshSurface components should have registered their
-        // baked NavMesh data by the time Start executes.
-
-        if (_spawnedAgent && agent != null)
+        if (!characterDatabase || characterDatabase.CharacterCount < 1)
+            throw new System.InvalidOperationException("Missing hero roster.");
+        PrepareLessonSpawn(settings.squad ? 3 : 0);
+        foreach (var actor in members)
         {
-            if (PrepareSpawnOnNavMesh(agent))
-            {
-                // Detaching activates the agent.
-                agent.transform.SetParent(null, true);
-            }
-            else
-            {
-                Debug.LogError(
-                    $"Could not initialise agent in arena {name}.",
-                    this
-                );
-
-                Destroy(agent.gameObject);
-                agent = null;
-            }
+            if (!PrepareSpawnOnNavMesh(actor))
+                throw new System.InvalidOperationException("Invalid arena NavMesh " + name);
+            actor.transform.SetParent(null, true);
         }
-
-        if (_spawnedOpponent && opponent != null)
-        {
-            if (PrepareSpawnOnNavMesh(opponent))
-            {
-                // Detaching activates the opponent.
-                opponent.transform.SetParent(null, true);
-            }
-            else
-            {
-                Debug.LogError(
-                    $"Could not initialise opponent in arena {name}.",
-                    this
-                );
-
-                Destroy(opponent.gameObject);
-                opponent = null;
-            }
-        }
-
-        // Always clean up the inactive holder.
-        if (_spawnHolder != null)
-        {
-            Destroy(_spawnHolder);
-            _spawnHolder = null;
-        }
-
-        // Load the agent's hero.
-        if (agent != null &&
-            characterDatabase != null &&
-            characterDatabase.CharacterCount > 0 &&
-            agent.TryGetComponent<HeroManager>(out var heroManager))
-        {
-            int count = characterDatabase.CharacterCount;
-
-            int index = heroIndex >= 0
-                ? heroIndex % count
-                : Random.Range(0, count);
-
-            heroManager.LoadHero(
-                characterDatabase.GetHeroAtIndex(index)
-            );
-
-            agent.ResyncAfterHeroChange();
-        }
-
-        // Load the opponent's hero.
-        if (opponent != null &&
-            characterDatabase != null &&
-            characterDatabase.CharacterCount > 0 &&
-            opponent.TryGetComponent<HeroManager>(out var oppHeroManager))
-        {
-            int count = characterDatabase.CharacterCount;
-
-            int index = heroIndex >= 0
-                ? (heroIndex + 1) % count
-                : Random.Range(0, count);
-
-            oppHeroManager.LoadHero(
-                characterDatabase.GetHeroAtIndex(index)
-            );
-
-            opponent.ResyncAfterHeroChange();
-        }
-
-        StartCoroutine(ValidateAfterSetup());
+        if (_spawnHolder) Destroy(_spawnHolder);
+        RerollHeroes();
     }
 
     private bool PrepareSpawnOnNavMesh(RLEnemyCombatAgent character)
@@ -292,48 +221,45 @@ public class TrainingArena : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (_spawnedAgent && agent != null)
-            Destroy(agent.gameObject);
-
-        if (_spawnedOpponent && opponent != null)
-            Destroy(opponent.gameObject);
-
-        if (_spawnHolder != null)
-            Destroy(_spawnHolder);
+        if (benchmarkFile != null) Time.timeScale = previousTimeScale;
+        foreach (var actor in spawned) if (actor) Destroy(actor);
+        if (_spawnHolder) Destroy(_spawnHolder);
     }
 
-    /// <summary>
-    /// Re-rolls both heroes between matches so a single policy
-    /// sees every matchup (skipped when heroIndex pins them).
-    /// </summary>
+    public void ClearShots()
+    {
+        foreach (var shot in projectiles)
+            if (shot) { shot.gameObject.SetActive(false); Destroy(shot.gameObject); }
+        projectiles.Clear();
+    }
+
     public void RerollHeroes()
     {
-        if (heroIndex >= 0 ||
-            characterDatabase == null ||
-            characterDatabase.CharacterCount == 0)
-            return;
-
         int count = characterDatabase.CharacterCount;
-
-        if (agent != null &&
-            agent.TryGetComponent<HeroManager>(out var hm))
+        for (int i = 0; i < members.Count; i++)
         {
-            hm.LoadHero(
-                characterDatabase.GetHeroAtIndex(
-                    Random.Range(0, count)
-                )
-            );
+            var actor = members[i];
+            int hero = heroIndex < 0 ? Random.Range(0, count) : (heroIndex + i) % count;
+            if (settings.benchmark > 0)
+                hero = (pairIndex / 2 + (i ^ (pairIndex % 2))) % count;
+            actor.GetComponent<HeroManager>().LoadHero(characterDatabase.GetHeroAtIndex(hero));
+            actor.ResyncAfterHeroChange();
         }
+    }
 
-        if (opponent != null &&
-            opponent.TryGetComponent<HeroManager>(out var ohm))
-        {
-            ohm.LoadHero(
-                characterDatabase.GetHeroAtIndex(
-                    Random.Range(0, count)
-                )
-            );
-        }
+    public bool CompleteTrial(Team? winner, float seconds, int a, int b)
+    {
+        if (settings.benchmark <= 0) return false;
+        string file = benchmarkFile;
+        if (pairIndex == 0) File.WriteAllText(file, "match,pair,candidateResult,seconds,candidateKills,opponentKills\n");
+        string result = !winner.HasValue ? "draw" : winner.Value == Team.TeamA ? "win" : "loss";
+        File.AppendAllText(file, System.FormattableString.Invariant($"{pairIndex},{pairIndex / 2},{result},{seconds:F2},{a},{b}\n"));
+        if (++pairIndex < settings.benchmark) return false;
+        Debug.Log("Benchmark saved to " + file);
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#endif
+        return true;
     }
 
     private Vector3 _lessonOffset;
@@ -341,72 +267,82 @@ public class TrainingArena : MonoBehaviour
     /// <summary>Share a single mirrored spawn pair per match, including respawns.</summary>
     public void PrepareLessonSpawn(int lesson)
     {
+        if (world) { spawnAnchor = Random.Range(0, 100); return; }
+        var state = Random.state;
+        if (settings.benchmark > 0) Random.InitState(settings.seed + pairIndex / 2);
         float low = Mathf.Max(2f, spawnDistanceRange.x);
         float gap = lesson == 1 ? Random.Range(low, Mathf.Max(low, spawnDistanceRange.y))
             : lesson == 2 ? Random.Range(20f, 38f) : Random.Range(44f, 84f);
-        float limit = Mathf.Max(1f, Mathf.Min(halfExtents.x, halfExtents.y) - spawnMargin);
-        _lessonOffset = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f)
-            * Vector3.right * Mathf.Min(gap * 0.5f, limit);
-    }
-
-    /// <summary>
-    /// Returns a spawn pose for one agent without moving
-    /// or resetting its opponent.
-    /// </summary>
-    public void GetSpawnPose(
-        RLEnemyCombatAgent requestingAgent,
-        out Vector3 position,
-        out Quaternion rotation)
-    {
-        TeamMember member = requestingAgent != null
-            ? requestingAgent.GetComponent<TeamMember>()
-            : null;
-
-        bool teamA = member != null && member.team == Team.TeamA;
-
-        float side = Mathf.Max(1f, halfExtents.x * 0.65f);
-
-        float localX = teamA ? -side : side;
-
-        float localZ = Random.Range(
-            -halfExtents.y + spawnMargin,
-            halfExtents.y - spawnMargin
-        );
-
-        Vector3 localSpawn = new Vector3(
-            localX,
-            0f,
-            localZ
-        );
-
-        if (matchManager != null && matchManager.Lesson > 0)
-            localSpawn = teamA ? -_lessonOffset : _lessonOffset;
-        Vector3 desired = transform.TransformPoint(localSpawn);
-
-        desired = ClampToBounds(desired);
-
-        if (NavMesh.SamplePosition(
-            desired,
-            out NavMeshHit hit,
-            5f,
-            NavMesh.AllAreas))
+        float limit = Mathf.Max(1f, Mathf.Min(halfExtents.x, halfExtents.y) - spawnMargin - 6f);
+        _lessonOffset = Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.right * Mathf.Min(gap * .5f, limit);
+        if (settings.cover)
         {
-            desired = hit.position;
+            var side = Vector3.Cross(Vector3.up, _lessonOffset.normalized);
+            Objective.position = initialObjective + transform.TransformDirection(side) * Random.Range(-3f, 3f);
+            PlaceCover(side);
         }
-
-        Vector3 centreDirection = Objective.position - desired;
-        centreDirection.y = 0f;
-
-        rotation = centreDirection.sqrMagnitude > 0.001f
-            ? Quaternion.LookRotation(centreDirection.normalized)
-            : transform.rotation;
-
-        position = desired;
+        if (settings.benchmark > 0) Random.state = state;
     }
 
-    /// <summary>
-    /// Resets objective state after a completed match.
-    /// </summary>
+    private void PlaceCover(Vector3 side)
+    {
+        // Paired blocks leave a clear corridor at the point and clear spawn lanes.
+        while (obstacles.Count < 8)
+        {
+            var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            block.name = "Training cover";
+            block.transform.SetParent(transform, false);
+            block.layer = LayerMask.NameToLayer("Ground");
+            var cut = block.AddComponent<NavMeshObstacle>();
+            cut.shape = NavMeshObstacleShape.Box;
+            cut.size = Vector3.one;
+            cut.carving = true;
+            cut.carveOnlyStationary = false;
+            obstacles.Add(block);
+        }
+        for (int i = 0; i < 4; i++)
+        {
+            float along = (i < 2 ? .42f : .73f) * _lessonOffset.magnitude;
+            float across = i % 2 == 0 ? Random.Range(2f, 5f) : -Random.Range(6f, 10f);
+            float height = Random.value < .35f ? 1f : 3f;
+            var centre = _lessonOffset.normalized * along + side * across;
+            for (int j = 0; j < 2; j++)
+            {
+                var block = obstacles[i * 2 + j];
+                bool clear = (centre - _lessonOffset).magnitude > 7f && centre.magnitude > 8f;
+                block.SetActive(clear);
+                var t = block.transform;
+                t.localPosition = centre * (j == 0 ? 1 : -1) + Vector3.up * height * .5f;
+                t.localScale = new Vector3(4, height, .8f);
+                t.localRotation = Quaternion.LookRotation(_lessonOffset.normalized);
+            }
+        }
+    }
+
+    public void GetSpawnPose(RLEnemyCombatAgent actor, out Vector3 position, out Quaternion rotation)
+    {
+        int index = members.IndexOf(actor);
+        int slot = index / 2;
+        bool blue = index % 2 == 0;
+        if (world)
+        {
+            var points = blue ? world.teamASpawns : world.teamBSpawns;
+            var spawn = points[(spawnAnchor + slot) % points.Length].transform;
+            position = spawn.position;
+            rotation = spawn.rotation;
+            return;
+        }
+        float lateral = (slot - (settings.players - 1) * .5f) * 2.3f;
+        var side = Vector3.Cross(Vector3.up, _lessonOffset.normalized);
+        var offset = _lessonOffset + side * lateral;
+        if (settings.benchmark > 0 && pairIndex % 2 != 0) blue = !blue;
+        position = transform.TransformPoint(blue ? -offset : offset);
+        if (NavMesh.SamplePosition(position, out var hit, 4f, NavMesh.AllAreas)) position = hit.position;
+        Vector3 toPoint = Objective.position - position;
+        toPoint.y = 0;
+        rotation = toPoint.sqrMagnitude > .001f ? Quaternion.LookRotation(toPoint) : transform.rotation;
+    }
+
     public void ResetObjectiveState()
     {
         CapturePoint point = Objective != null
@@ -419,6 +355,7 @@ public class TrainingArena : MonoBehaviour
 
     public Vector3 ClampToBounds(Vector3 world)
     {
+        if (this.world) return world;
         Vector3 local = transform.InverseTransformPoint(world);
 
         local.x = Mathf.Clamp(
@@ -436,98 +373,4 @@ public class TrainingArena : MonoBehaviour
         return transform.TransformPoint(local);
     }
 
-    private Vector3 RandomPoint(float margin)
-    {
-        float x = Random.Range(
-            -halfExtents.x + margin,
-            halfExtents.x - margin
-        );
-
-        float z = Random.Range(
-            -halfExtents.y + margin,
-            halfExtents.y - margin
-        );
-
-        return transform.TransformPoint(
-            new Vector3(x, 0f, z)
-        );
-    }
-
-    private IEnumerator ValidateAfterSetup()
-    {
-        yield return null;
-        yield return null;
-
-        Validate();
-    }
-
-    [ContextMenu("Validate Arena")]
-    public void Validate()
-    {
-        string tag = $"[TrainingArena '{name}'] ";
-
-        int problems = 0;
-
-        void Fail(string msg)
-        {
-            problems++;
-            Debug.LogError(tag + msg, this);
-        }
-
-        void Warn(string msg)
-        {
-            problems++;
-            Debug.LogWarning(tag + msg, this);
-        }
-
-        if (agent == null)
-        {
-            Fail("No agent.");
-            return;
-        }
-
-        if (opponent == null)
-        {
-            Fail("No opponent.");
-            return;
-        }
-
-        if (agent.TryGetComponent<BehaviorParameters>(out var ap) &&
-            opponent.TryGetComponent<BehaviorParameters>(out var op))
-        {
-            if (ap.TeamId == op.TeamId)
-            {
-                Fail(
-                    $"Agent and opponent share TeamId {ap.TeamId}; " +
-                    "self-play needs different team ids."
-                );
-            }
-
-            if (ap.BehaviorName != op.BehaviorName)
-            {
-                Warn(
-                    $"Behaviour names differ ('{ap.BehaviorName}' " +
-                    $"vs '{op.BehaviorName}'); they won't share a policy."
-                );
-            }
-        }
-
-        if (problems == 0)
-            Debug.Log(tag + "setup looks good.", this);
-    }
-
-    private void OnDrawGizmosSelected()
-    {
-        Gizmos.color = Color.cyan;
-        Gizmos.matrix = transform.localToWorldMatrix;
-
-        Gizmos.DrawWireCube(
-            Vector3.up * 0.5f,
-            new Vector3(
-                halfExtents.x * 2f,
-                1f,
-                halfExtents.y * 2f
-            )
-        );
-    }
 }

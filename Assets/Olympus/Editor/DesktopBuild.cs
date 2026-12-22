@@ -5,13 +5,17 @@ using UnityEngine;
 
 namespace Olympus.Editor
 {
-    /// <summary>Build the active desktop target with the generated arena as the only scene.</summary>
+    /// <summary>Build gameplay and simulation as separate desktop players.</summary>
     public static class DesktopBuild
     {
         [MenuItem("Olympus/Build Desktop Player")]
-        public static void Build()
+        public static void Build() => BuildScene("Assets/Scenes/OlympusGame.unity", "Game");
+
+        [MenuItem("Olympus/Build Training Player")]
+        public static void BuildTraining() => BuildScene("Assets/Scenes/Training Env.unity", "Training");
+
+        private static void BuildScene(string scene, string folder)
         {
-            const string scene = "Assets/Olympus/Generated/MountOlympus.unity";
             var target = EditorUserBuildSettings.activeBuildTarget;
             string file;
             switch (target)
@@ -22,12 +26,10 @@ namespace Olympus.Editor
                 default: throw new System.InvalidOperationException("Select a desktop build profile first.");
             }
             if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(scene))
-            {
-                if (!Application.isBatchMode && !UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
-                    return;
-                ArenaBuilder.Generate();
-            }
-            string output = "Builds/" + target;
+                throw new FileNotFoundException("Missing build scene", scene);
+            if (!Application.isBatchMode && !UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+            string output = "Builds/" + target + "/" + folder;
             Directory.CreateDirectory(output);
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
