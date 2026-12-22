@@ -101,7 +101,7 @@ public class BaseProjectile : MonoBehaviour
         if (other.TryGetComponent<ShotBarrier>(out var barrier))
         {
             Vector3 velocity = rb && !rb.isKinematic ? rb.linearVelocity : transform.position - previousPosition;
-            if (barrier.Blocks(attackerRoot, velocity))
+            if (barrier.Blocks(attackerRoot, previousPosition, velocity))
             {
                 barrier.Flash(other.ClosestPoint(transform.position));
                 Consume();

@@ -31,7 +31,7 @@ public static class AbilityPhysics
             return false;
 
         if (!hit.collider.TryGetComponent<ShotBarrier>(out var shield)) return true;
-        if (!shield.Blocks(shooter, ray.direction))
+        if (!shield.Blocks(shooter, ray.origin, ray.direction))
         {
             // Only pay for all hits when a transparent shield obscures the first result.
             float nearest = float.PositiveInfinity;
@@ -40,7 +40,7 @@ public static class AbilityPhysics
             {
                 if (candidate.distance >= nearest) continue;
                 if (candidate.collider.TryGetComponent<ShotBarrier>(out var other) &&
-                    !other.Blocks(shooter, ray.direction)) continue;
+                    !other.Blocks(shooter, ray.origin, ray.direction)) continue;
                 nearest = candidate.distance;
                 hit = candidate;
             }

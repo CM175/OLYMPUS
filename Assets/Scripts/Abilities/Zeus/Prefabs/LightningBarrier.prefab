@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 7355826809863608737}
   - component: {fileID: 1868030957555323912}
   - component: {fileID: 8751231229783665393}
+  - component: {fileID: 208985837601220109}
   - component: {fileID: 967028127202724936}
   - component: {fileID: -7515496365355553019}
   - component: {fileID: 1700084340340857316}
@@ -115,6 +116,18 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 0.5
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &208985837601220109
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4259436044319103786}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00fe5418a988e873e731b86b7bbd8ad7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShotBarrier
 --- !u!114 &967028127202724936
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -128,9 +141,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BarrierDamage
   damage: 10
-  projectileLayer:
-    serializedVersion: 2
-    m_Bits: 1024
 --- !u!114 &-7515496365355553019
 MonoBehaviour:
   m_ObjectHideFlags: 0

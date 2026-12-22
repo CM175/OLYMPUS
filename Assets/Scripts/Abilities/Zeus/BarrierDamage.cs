@@ -1,48 +1,29 @@
-using UnityEngine;
 using System.Collections.Generic;
+using UnityEngine;
 
+/// <summary>Zap each enemy once per half-second, even when several body colliders overlap.</summary>
+[RequireComponent(typeof(ShotBarrier))]
 public class BarrierDamage : MonoBehaviour
 {
     public int damage = 10;
-    public LayerMask projectileLayer;
-    private Dictionary<Collider, float> _nextHitTime = new();
+    private readonly Dictionary<Transform, float> nextHitTime = new();
+    private ShotBarrier barrier;
 
-    private void Awake()
-    {
-        if (projectileLayer == 0)
-        {
-            projectileLayer = LayerMask.GetMask("Projectile");
-        }
-    }
+    private void Awake() => barrier = GetComponent<ShotBarrier>();
 
     private void OnTriggerStay(Collider col)
     {
-        Transform attackerTransform = transform.root;
-        Transform victimTransform = col.transform.root;
-        if (victimTransform == attackerTransform) return;
+        GameObject attacker = barrier.Owner;
+        Transform victim = col.transform.root;
+        if (!attacker || victim == attacker.transform) return;
+        if (attacker.TryGetComponent<TeamMember>(out var team) && !team.IsEnemy(victim.gameObject)) return;
+        if (nextHitTime.TryGetValue(victim, out float next) && Time.time < next) return;
 
-        var myTeam = attackerTransform.GetComponent<TeamMember>();
-        if (myTeam != null && !myTeam.IsEnemy(victimTransform.gameObject))
-        {
-            return;
-        }
+        var target = victim.GetComponent<IDamageable>() ?? col.GetComponent<IDamageable>();
+        if (target == null || target.IsDead) return;
 
-        if (_nextHitTime.TryGetValue(col, out float t) && Time.time < t) return;
-
-        IDamageable target = victimTransform.GetComponent<IDamageable>() ?? col.GetComponent<IDamageable>();
-        DamageDealer.Deal(attackerTransform.gameObject, target, damage);
-        if (target != null) AbilityVfx.Impact(victimTransform.position + Vector3.up, AbilityVfx.Storm, 0.7f);
-
-        _nextHitTime[col] = Time.time + 0.5f;
-    }
-
-    private void OnTriggerEnter(Collider col)
-    {
-        BaseProjectile projectile = col.GetComponent<BaseProjectile>();
-        if (projectile != null)
-        {
-            Debug.Log($"Barrier hit projectile {col.gameObject.name}. Destroying projectile.");
-            projectile.DestroyProjectile();
-        }
+        nextHitTime[victim] = Time.time + 0.5f;
+        DamageDealer.Deal(attacker, target, damage);
+        AbilityVfx.Impact(victim.position + Vector3.up, AbilityVfx.Storm, 0.7f);
     }
 }
