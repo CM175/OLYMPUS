@@ -36,10 +36,13 @@ public sealed class ShotBarrier : MonoBehaviour
         if (!shader) { Debug.LogError("Missing HoplonScreen shader", this); return; }
         surface = new Material(shader);
         surface.SetColor("_Team", team && team.team == Team.TeamB ? AbilityVfx.Crimson : AbilityVfx.Cyan);
-        quad = new Mesh { name = "Hoplon" };
-        quad.vertices = new[] { new Vector3(-.5f,-.5f,0), new Vector3(-.5f,.5f,0),
-            new Vector3(.5f,.5f,0), new Vector3(.5f,-.5f,0) };
-        quad.triangles = new[] { 0,1,2, 0,2,3 };
+        quad = new Mesh
+        {
+            name = "Hoplon",
+            vertices = new[] { new Vector3(-.5f,-.5f,0), new Vector3(-.5f,.5f,0),
+                new Vector3(.5f,.5f,0), new Vector3(.5f,-.5f,0) },
+            triangles = new[] { 0, 1, 2, 0, 2, 3 }
+        };
         gameObject.AddComponent<MeshFilter>().sharedMesh = quad;
         var renderer = gameObject.AddComponent<MeshRenderer>();
         renderer.sharedMaterial = surface;

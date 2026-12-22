@@ -48,7 +48,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpearProjectile
   speed: 50
-  gravityScale: 0
+  gravityScale: 0.1
   maxRange: 100
   damage: 20
   piercesTargets: 0

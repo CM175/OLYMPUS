@@ -72,7 +72,7 @@ public class MoonlightTrap : BaseProjectile
         var myTeam = attackerRoot.GetComponent<TeamMember>();
 
 
-        if ((myTeam != null && !myTeam.IsEnemy(victimRoot.gameObject)) )
+        if (myTeam != null && !myTeam.IsEnemy(victimRoot.gameObject) )
         {
             return false;
         }
@@ -86,7 +86,7 @@ public class MoonlightTrap : BaseProjectile
         IMovementController movement = victimRoot.GetComponent<IMovementController>();
         if (movement != null)
         {
-            movement.Stun(trappedDuration);
+            movement.Root(trappedDuration);
         }
 
         

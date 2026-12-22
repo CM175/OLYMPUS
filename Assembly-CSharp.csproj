@@ -76,6 +76,7 @@
     <Compile Include="Assets\Scripts\RLEnemyCombatAgent.Diagnostics.cs" />
     <Compile Include="Assets\OlympusDawn\DawnInterface.cs" />
     <Compile Include="Assets\Scripts\PlayerHealth.cs" />
+    <Compile Include="Assets\Scripts\Abilities\Achillies\HoplonGuard.cs" />
     <Compile Include="Assets\Scripts\Abilities\Poseidon\TidalWave.cs" />
     <Compile Include="Assets\Scripts\PlayerController.cs" />
     <Compile Include="Assets\Scripts\RLEnemyCombatAgent.AbilityRewards.cs" />
@@ -171,6 +172,7 @@
     <Compile Include="Assets\Scripts\TeamOutlineVisuals.cs" />
     <Compile Include="Assets\Scripts\CharacterDatabase.cs" />
     <Compile Include="Assets\OlympusDawn\DawnArsenal.cs" />
+    <Compile Include="Assets\Scripts\ShotBarrier.cs" />
     <Compile Include="Assets\Scripts\CombatHealth.cs" />
     <Compile Include="Assets\Styx\StyxPlan.cs" />
     <Compile Include="Assets\OlympusDawn\Radiance\RadiantInterface.cs" />
@@ -207,6 +209,7 @@
     <None Include="Assets\TextMesh Pro\Shaders\TMPro_Properties.cginc" />
     <None Include="Assets\TextMesh Pro\Shaders\TMPro_Surface.cginc" />
     <None Include="Assets\OlympusDawn\Resources\OlympusDawn\CloudSea.shader" />
+    <None Include="Assets\Scripts\Resources\HoplonScreen.shader" />
     <None Include="Assets\TextMesh Pro\Resources\LineBreaking Following Characters.txt" />
     <None Include="Assets\OlympusDawn\Resources\OlympusDawn\DawnSky.shader" />
     <None Include="Assets\Materials\TidalSpray.shader" />

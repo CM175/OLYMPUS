@@ -10,7 +10,8 @@ public class ShieldBash : Ability, IInitializable
 
     [Header("Impact")]
     public int damage = 20;
-    public float stunDuration = 1.5f;
+    public float slowMultiplier = 0.5f;
+    public float slowDuration = 1.5f;
 
     private IMovementController _movementController;
     private Transform _rootTransform;
@@ -79,7 +80,7 @@ public class ShieldBash : Ability, IInitializable
                 if (target != null && (myTeam == null || myTeam.IsEnemy(other.gameObject)))
                 {
                     Deal(target, damage);
-                    other.GetComponent<IMovementController>()?.Stun(stunDuration);
+                    other.GetComponent<IMovementController>()?.ApplySlow(slowMultiplier, slowDuration);
                 }
                 AbilityVfx.Impact(shield, AbilityVfx.Gold);
                 break;
