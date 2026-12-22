@@ -10,7 +10,7 @@ public static class AbilityPhysics
     private static int _hittableMask;
     private static bool _maskBuilt;
 
-    /// <summary>Every layer except ShadowRealm.</summary>
+    /// <summary>Every layer except ShadowRealm and Objective.</summary>
     public static int HittableMask
     {
         get
@@ -24,8 +24,35 @@ public static class AbilityPhysics
         }
     }
 
+    /// <summary>Resolve the first solid hit or hostile shield. Allied and outgoing fire passes through.</summary>
+    public static bool RaycastShot(GameObject shooter, Ray ray, float range, out RaycastHit hit)
+    {
+        if (!Physics.Raycast(ray, out hit, range, HittableMask, QueryTriggerInteraction.Collide))
+            return false;
+
+        if (!hit.collider.TryGetComponent<ShotBarrier>(out var shield)) return true;
+        if (!shield.Blocks(shooter, ray.direction))
+        {
+            // Only pay for all hits when a transparent shield obscures the first result.
+            float nearest = float.PositiveInfinity;
+            hit = default;
+            foreach (var candidate in Physics.RaycastAll(ray, range, HittableMask, QueryTriggerInteraction.Collide))
+            {
+                if (candidate.distance >= nearest) continue;
+                if (candidate.collider.TryGetComponent<ShotBarrier>(out var other) &&
+                    !other.Blocks(shooter, ray.direction)) continue;
+                nearest = candidate.distance;
+                hit = candidate;
+            }
+            if (!hit.collider) return false;
+            if (!hit.collider.TryGetComponent(out shield)) return true;
+        }
+        shield.Flash(hit.point);
+        return true;
+    }
+
     public static Collider[] OverlapSphere(Vector3 center, float radius)
         => Physics.OverlapSphere(center, radius, HittableMask);
 
-        
+    
 }

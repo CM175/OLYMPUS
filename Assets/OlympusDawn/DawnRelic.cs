@@ -12,6 +12,7 @@ namespace OlympusDawn
         Vector3 previous;
         float stride, movement, castAt=-10, turn, previousYaw;
         int gesture;
+        float raised;
         internal bool Shows(Hero current)=>hero==current;
         internal void Gesture(int slot) { castAt=Time.time; gesture=slot; }
         internal void Equip(DawnStage stage, Hero current, Camera camera)
@@ -48,6 +49,9 @@ namespace OlympusDawn
             transform.localPosition=new Vector3(Mathf.Sin(stride)*movement*.008f-.009f*turn-.041f*strike*sweep,
                 .002f*Mathf.Sin(Time.time*2)+movement*.005f*Mathf.Cos(stride*2)-.024f*cast,
                 (bow?-.025f:.043f)*strike-.017f*cast);
+            bool guarding=hero.mobilityAbility is HoplonGuard && hero.mobilityAbility.isExecuting;
+            raised=Mathf.MoveTowards(raised,guarding?1:0,dt*8);
+            transform.localPosition+=new Vector3(.052f*aspect,.072f,0)*raised*fov;
             transform.localRotation=Quaternion.Euler(-5*strike+cast*(gesture==3?16:-9),-10*sweep*strike-2*turn,
                 -4*strike-13*sweep*strike+turn*3+cast*(gesture==2?-14:11));
         }

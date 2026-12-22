@@ -176,6 +176,11 @@ namespace OlympusDawn
                 bool ready=!locked && seconds<=0 && !skill.isExecuting && (i!=3 || f>=1);
                 string status=skill.isExecuting?"ACTIVE":seconds>0?seconds.ToString("0.0")+"s":
                     i==3 && f<1?Mathf.FloorToInt(f*100)+"%":locked?"LOCKED":"READY";
+                if (skill is HoplonGuard guard && guard.isExecuting)
+                {
+                    f=Mathf.Clamp01(guard.Remaining/Mathf.Max(.01f,guard.duration));
+                    status=guard.Remaining.ToString("0.0")+"s";
+                }
                 Color tone=ready?(i==3?Gold:dye):skill.isExecuting?Paper:Pale;
                 int mark=Mark(id,i+1,skill);
                 if(i==3)

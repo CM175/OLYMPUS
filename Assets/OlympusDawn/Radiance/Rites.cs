@@ -60,7 +60,7 @@ namespace OlympusDawn
                 case "SpearThrow": case "StormArrow": return Rite.Arrow;
                 case "BlinkDash": case "SkyCharge": case "Charge": case "ShieldBash":
                 case "AscensionLeap": case "HuntersLeap": return Rite.Flash;
-                case "Hellfire": case "HellFire": case "LightningBarrier": case "MoonlightTrap": case "MoonlightTrapAbility": return Rite.Anchor;
+                case "Hellfire": case "HellFire": case "HoplonGuard": case "LightningBarrier": case "MoonlightTrap": case "MoonlightTrapAbility": return Rite.Anchor;
             }
             if(slot==4) return Rite.Apex;
             if(slot==3) return Rite.Flash;

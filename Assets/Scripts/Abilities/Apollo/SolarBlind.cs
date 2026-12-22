@@ -18,8 +18,14 @@ public class SolarBlind : Ability
         }
 
         Vector3 strikePoint = playerCamera.transform.position + playerCamera.transform.forward * range;
-        if (Physics.Raycast(playerCamera.transform.position, playerCamera.transform.forward, out RaycastHit hit, range, AbilityPhysics.HittableMask))
+        var ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
+        if (AbilityPhysics.RaycastShot(Owner, ray, range, out RaycastHit hit))
         {
+            if (hit.collider.TryGetComponent<ShotBarrier>(out _))
+            {
+                StartCooldown();
+                return;
+            }
             strikePoint = hit.point;
         }
 

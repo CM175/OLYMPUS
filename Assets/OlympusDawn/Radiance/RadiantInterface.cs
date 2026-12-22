@@ -59,7 +59,8 @@ namespace OlympusDawn
             if(slot==0 && id>=0) return id==1 ? 11 : id;
             switch(a.GetType().Name)
             {
-                case "LightningBarrier": case "ShieldBash": return 1;
+                case "LightningBarrier": case "HoplonGuard": return 1;
+                case "ShieldBash": return 8;
                 case "FrontalArmor": return 22;
                 case "LightningBolt": case "OlympianWrath": return 0;
                 case "SpearThrow": case "StormArrow": return 20;
@@ -165,6 +166,7 @@ namespace OlympusDawn
             string title=Title(a);
             Text(1214,y+7,325,38,title,title.Length>23?21:26,Paper,true);
             string detail=slot==5?"PASSIVE":slot==4?"ULTIMATE":slot==0?"PRIMARY ATTACK":
+                a is HoplonGuard guard?"BLOCK SHOTS "+guard.duration.ToString("0.#")+"s":
                 a.GetType().Name=="BattleCry"?"DAMAGE BUFF":slot==3?"MOBILITY":"ABILITY";
             if(slot>0 && slot<4 && a.cooldown>0) detail+="     /     "+a.cooldown.ToString("0.#")+"s";
             Text(1214,y+43,320,25,slot==5?detail:KitKeys[slot]+"     "+detail,16,hue,true);

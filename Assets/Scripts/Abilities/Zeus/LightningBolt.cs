@@ -22,7 +22,7 @@ public class LightningBolt : Attack
         Ray ray = new Ray(rayOrigin, rayDir);
         Vector3 endPoint = ray.GetPoint(range);
 
-        if (Physics.Raycast(ray, out RaycastHit hit, range, AbilityPhysics.HittableMask))
+        if (AbilityPhysics.RaycastShot(root.gameObject, ray, range, out RaycastHit hit))
         {
             endPoint = hit.point;
             var myTeam = root.GetComponent<TeamMember>();
@@ -60,9 +60,12 @@ public class LightningBolt : Attack
 
                 if (bestTarget != null)
                 {
-                    IDamageable chainDamageable = bestTarget.transform.root.GetComponent<IDamageable>() ?? bestTarget.GetComponent<IDamageable>();
-                    DealOverTime(chainDamageable, (int)(damage * 0.5f), damageOverTimeDuration);
-                    StartCoroutine(ShowChainArc(hit.point, bestTarget.transform.position));
+                    if (!ShotBarrier.Intercept(root.gameObject, hit.point, bestTarget.bounds.center, out var arcEnd))
+                    {
+                        IDamageable chainDamageable = bestTarget.transform.root.GetComponent<IDamageable>() ?? bestTarget.GetComponent<IDamageable>();
+                        DealOverTime(chainDamageable, (int)(damage * 0.5f), damageOverTimeDuration);
+                    }
+                    StartCoroutine(ShowChainArc(hit.point, arcEnd));
                 }
             }
         }

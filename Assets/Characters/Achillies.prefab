@@ -138,19 +138,21 @@ MonoBehaviour:
   m_GameObject: {fileID: 2953670537729376099}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 75e6137ca1063c14aad0719de1d1c464, type: 3}
+  m_Script: {fileID: 11500000, guid: 28da5f08410c447cb3306bd24d2cb8e1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BattleCry
-  role: 3
+  m_EditorClassIdentifier: Assembly-CSharp::HoplonGuard
+  role: 2
   cooldown: 8
   playerCamera: {fileID: 0}
-  CanBeCancelled: 0
+  CanBeCancelled: 1
   isChargeable: 0
-  vfxPrefab: {fileID: 3660554609135146149, guid: 92a441a6de9392f43a0216e9c6b3ebdf, type: 3}
+  vfxPrefab: {fileID: 0}
   sprite: {fileID: 0}
   exclusiveState: 0
-  duration: 5
-  damageMultiplier: 1.75
+  duration: 3
+  width: 2.4
+  height: 2.5
+  forwardOffset: 1.15
 --- !u!114 &8444528355459521143
 MonoBehaviour:
   m_ObjectHideFlags: 0

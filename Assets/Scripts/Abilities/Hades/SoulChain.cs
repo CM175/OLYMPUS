@@ -60,9 +60,16 @@ public class Soulchain : Ability, IInitializable
             
             float step = Mathf.Min(chainSpeed * Time.deltaTime, chainRange - travelled);
 
+            if (ShotBarrier.Intercept(Owner, end, end + dir * step, out Vector3 block))
+            {
+                DrawChain(block);
+                yield return null;
+                break;
+            }
+
             foreach (var hit in Physics.OverlapCapsule(end, end + dir * step, chainRadius, AbilityPhysics.HittableMask))
             {
-                Debug.Log($"Soulchain hit: {hit.name}");
+                if (hit.TryGetComponent<ShotBarrier>(out _)) continue;
                 Transform r = hit.transform.root;
                 if (r == _rootTransform) continue;
 

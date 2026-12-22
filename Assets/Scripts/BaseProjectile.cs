@@ -25,14 +25,18 @@ public class BaseProjectile : MonoBehaviour
     protected GameObject attackerRoot;
     public bool _hasImpacted = false;
     public int projectileLayer;
+    private Vector3 previousPosition;
 
     public virtual void SetAttacker(GameObject attacker)
     {
         attackerRoot = attacker.transform.root.gameObject;
+        // The muzzle can be 1.5 m ahead of the shooter and already past a close shield.
+        previousPosition = attackerRoot.transform.position + Vector3.up * 1.5f;
     }
 
     protected virtual void Awake()
     {
+        previousPosition = transform.position;
         rb = GetComponent<Rigidbody>();
         projectileLayer = LayerMask.NameToLayer("Projectile");
     }
@@ -63,10 +67,28 @@ public class BaseProjectile : MonoBehaviour
 
     protected virtual void Update()
     {
+        if (!_hasImpacted && Absorbed()) return;
+        previousPosition = rb ? rb.position : transform.position;
         if (Vector3.Distance(spawnPosition, transform.position) >= maxRange)
         {
             Destroy(gameObject);
         }
+    }
+
+    // Run before subclass damage, pierce, healing, knockback and stun logic.
+    private bool Absorbed()
+    {
+        Vector3 current = rb ? rb.position : transform.position;
+        if (!ShotBarrier.Intercept(attackerRoot, previousPosition, current, out _)) return false;
+        Consume();
+        return true;
+    }
+
+    private void Consume()
+    {
+        _hasImpacted = true;
+        gameObject.SetActive(false);
+        Destroy(gameObject);
     }
 
     protected virtual void OnTriggerEnter(Collider other)
@@ -74,6 +96,18 @@ public class BaseProjectile : MonoBehaviour
         if (other.CompareTag("Objective")) return;
         if (_hasImpacted) return;
         if (attackerRoot != null && other.transform.root.gameObject == attackerRoot) return;
+        // Physics may report the body before the shield within the same simulation step.
+        if (Absorbed()) return;
+        if (other.TryGetComponent<ShotBarrier>(out var barrier))
+        {
+            Vector3 velocity = rb && !rb.isKinematic ? rb.linearVelocity : transform.position - previousPosition;
+            if (barrier.Blocks(attackerRoot, velocity))
+            {
+                barrier.Flash(other.ClosestPoint(transform.position));
+                Consume();
+            }
+            return;
+        }
         // Only character hitboxes should forward a hit to their owner.
         // Resolve other team-owned colliders before any subclass applies effects.
         Transform root = other.transform.root;
