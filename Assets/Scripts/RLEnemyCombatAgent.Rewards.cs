@@ -11,6 +11,9 @@ using UnityEngine.AI;
 
 public partial class RLEnemyCombatAgent
 {
+    private int ActiveLesson => _arena != null && _arena.MatchManager != null
+        ? _arena.MatchManager.Lesson : 0;
+
     private float _lastOnPointTime = -1000f;
     private bool _hasPrevObjPotential, _hasPrevRetreat;
     private float _prevObjPotential, _prevRetreat;
@@ -61,7 +64,9 @@ public partial class RLEnemyCombatAgent
         }
         else if (needsUs) _epNeededAbsentTime += dt;
 
-        if (useObjectiveRewards && onPoint)
+        // New lessons pay score differential centrally. Keep legacy rewards for old runs.
+        bool legacy = useObjectiveRewards && ActiveLesson == 0;
+        if (legacy && onPoint)
         {
             // No pay for idling on a point that is already ours and uncontested.
             if (needsUs) AddReward(objectivePresenceReward * dt);
@@ -79,12 +84,12 @@ public partial class RLEnemyCombatAgent
             {
                 _epCaptures += 1f;
                 if (contributed) _epContributedCaptures += 1f;
-                if (useObjectiveRewards) AddReward(objectiveCapturedReward * scale);
+                if (legacy) AddReward(objectiveCapturedReward * scale);
             }
             else if (capPoint.controllingTeam == PointOwner.Neutral && _lastObservedControl != PointOwner.Neutral && _lastObservedControl != myOwner)
             {
                 _epNeutralizes += 1f;
-                if (useObjectiveRewards) AddReward(objectiveNeutralizedReward * scale);
+                if (legacy) AddReward(objectiveNeutralizedReward * scale);
             }
             _lastObservedControl = capPoint.controllingTeam;
         }
@@ -94,7 +99,7 @@ public partial class RLEnemyCombatAgent
     // and we are healthy, so it never fights the retreat term.
     private void ApplyObjectiveApproachShaping()
     {
-        if (!useObjectiveRewards || defaultObjective == null || _teamMember == null || !MatchLive || IsLowHealth()
+        if (ActiveLesson == 1 || !useObjectiveRewards || defaultObjective == null || _teamMember == null || !MatchLive || IsLowHealth()
             || !defaultObjective.TryGetComponent<CapturePoint>(out var capPoint) || !ObjectiveNeedsUs(capPoint))
         {
             _hasPrevObjPotential = false;
@@ -261,6 +266,13 @@ public partial class RLEnemyCombatAgent
 
     public void ApplyMatchOutcome(Team? winner, float winRewardValue, float lossRewardValue)
     {
+        // Self-play reads the sign of the last step. A draw must be exactly zero.
+        if (ActiveLesson > 0)
+        {
+            SetReward(!winner.HasValue ? 0f :
+                _teamMember.team == winner.Value ? winRewardValue : lossRewardValue);
+            return;
+        }
         if (!winner.HasValue) return;
         bool won = _teamMember != null && _teamMember.team == winner.Value;
         // Logging both sides to one series would make every result average 0.5.

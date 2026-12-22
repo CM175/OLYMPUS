@@ -336,6 +336,19 @@ public class TrainingArena : MonoBehaviour
         }
     }
 
+    private Vector3 _lessonOffset;
+
+    /// <summary>Share a single mirrored spawn pair per match, including respawns.</summary>
+    public void PrepareLessonSpawn(int lesson)
+    {
+        float low = Mathf.Max(2f, spawnDistanceRange.x);
+        float gap = lesson == 1 ? Random.Range(low, Mathf.Max(low, spawnDistanceRange.y))
+            : lesson == 2 ? Random.Range(20f, 38f) : Random.Range(44f, 84f);
+        float limit = Mathf.Max(1f, Mathf.Min(halfExtents.x, halfExtents.y) - spawnMargin);
+        _lessonOffset = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f)
+            * Vector3.right * Mathf.Min(gap * 0.5f, limit);
+    }
+
     /// <summary>
     /// Returns a spawn pose for one agent without moving
     /// or resetting its opponent.
@@ -366,6 +379,8 @@ public class TrainingArena : MonoBehaviour
             localZ
         );
 
+        if (matchManager != null && matchManager.Lesson > 0)
+            localSpawn = teamA ? -_lessonOffset : _lessonOffset;
         Vector3 desired = transform.TransformPoint(localSpawn);
 
         desired = ClampToBounds(desired);
