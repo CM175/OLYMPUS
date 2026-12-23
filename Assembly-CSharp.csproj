@@ -52,6 +52,7 @@
     <Analyzer Include="C:\Users\Corym\Projects\OLYMPUS\Library\PackageCache\com.unity.dt.app-ui@8ac7e730dd5d\Runtime\MVVM\SourceGenerators\netstandard2.0\MVVMSourceGenerators.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets\Scripts\SquadSession.cs" />
     <Compile Include="Assets\Scripts\OutlineFeature.cs" />
     <Compile Include="Assets\Scripts\Abilities\Artemis\TrackThePrey.cs" />
     <Compile Include="Assets\Scripts\RLEnemyCombatAgent.cs" />
@@ -98,6 +99,7 @@
     <Compile Include="Assets\Scripts\Abilities\Zeus\LightningBarrier.cs" />
     <Compile Include="Assets\Scripts\KillZone.cs" />
     <Compile Include="Assets\Scripts\Abilities\Hermes\SonicBoom.cs" />
+    <Compile Include="Assets\Scripts\RLEnemyCombatAgent.Squad.cs" />
     <Compile Include="Assets\Scripts\FloatingHealthBar.cs" />
     <Compile Include="Assets\Scripts\DamageDealer.cs" />
     <Compile Include="Assets\Scripts\IMovementController.cs" />
@@ -130,6 +132,7 @@
     <Compile Include="Assets\Scripts\Abilities\Apollo\SolarBlind.cs" />
     <Compile Include="Assets\Scripts\CapturePoint.cs" />
     <Compile Include="Assets\Scripts\BaseProjectile.cs" />
+    <Compile Include="Assets\Scripts\MatchManager.Round.cs" />
     <Compile Include="Assets\Scripts\Abilities\Artemis\CrescentBow.cs" />
     <Compile Include="Assets\Scripts\Abilities\Poseidon\UndertowSurge.cs" />
     <Compile Include="Assets\InputSystem_Actions.cs" />

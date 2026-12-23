@@ -55,10 +55,12 @@
     <Compile Include="Assets\Editor\LightningBarrierChecks.cs" />
     <Compile Include="Assets\Editor\ZeusHeroGenerator.cs" />
     <Compile Include="Assets\Styx\Editor\StyxTools.cs" />
+    <Compile Include="Assets\Editor\SquadPolicyChecks.cs" />
     <Compile Include="Assets\Editor\CombatHealthTests.cs" />
     <Compile Include="Assets\Editor\OlympusVFXGenerator.cs" />
     <Compile Include="Assets\Editor\HoplonGuardChecks.cs" />
     <Compile Include="Assets\OlympusDawn\Editor\DawnTools.cs" />
+    <Compile Include="Assets\Editor\SquadBenchmark.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="UnityEngine">

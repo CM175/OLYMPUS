@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using Unity.MLAgents;
 using Unity.MLAgents.Policies;
+using Random = UnityEngine.Random;
 
 /// <summary>
 /// One training cell with a configurable roster
