@@ -23,7 +23,20 @@ public partial class RLEnemyCombatAgent
 
     // A burst, piercing hit or DoT counts at most once per trigger pull.
     private readonly HashSet<int> effectiveAttacks = new();
-    public int RecordAttack() => MatchLive && !_isTrainingDead ? ++_epAttackUses : 0;
+    private int chargedUses, fullDraws, cancelledDraws;
+    private float releasedCharge;
+
+    public int RecordAttack(float charge = -1f)
+    {
+        if (!MatchLive || _isTrainingDead) return 0;
+        if (charge >= 0f)
+        {
+            chargedUses++;
+            releasedCharge += charge;
+            if (charge >= .98f) fullDraws++;
+        }
+        return ++_epAttackUses;
+    }
 
     private void MarkEffectiveAttack()
     {
@@ -69,6 +82,7 @@ public partial class RLEnemyCombatAgent
             stats.Add("Combat/AllyHealing", _allyHealing);
             stats.Add("Combat/EnvironmentalDeaths", _environmentDeaths);
             stats.Add("Navigation/StuckSeconds", _stuckTime);
+            stats.Add("Navigation/StuckFraction", _stuckTime / Mathf.Max(_epTime, 1f));
             stats.Add("Combat/DamagePerMinute", _rawDamage * 60f / Mathf.Max(_epTime, 1f));
             stats.Add("Combat/DeathsPerMinute", _epDied * 60f / Mathf.Max(_epTime, 1f));
             stats.Add("Combat/Killed", _epKilled);
@@ -93,6 +107,14 @@ public partial class RLEnemyCombatAgent
                 stats.Add($"Ability/{role}/Reward", rs.reward);   // net reward from this role's ability terms
                 stats.Add($"Ability/{role}/Wasted", rs.wasted);   // windows closed with nothing to show
             }
+            foreach (var entry in skillCounts)
+            {
+                string prefix = $"Skill/{entry.Key}/";
+                stats.Add(prefix + "Uses", entry.Value.uses);
+                stats.Add(prefix + "Succeeded", entry.Value.succeeded);
+                stats.Add(prefix + "Missed", entry.Value.missed);
+                stats.Add(prefix + "Unresolved", entry.Value.uses - entry.Value.succeeded - entry.Value.missed);
+            }
             stats.Add("Combat/ObjectiveIntent", _epObjectiveIntent / d);   // fraction of decisions spent heading for the point
             if (_epTime > 0f)
             {
@@ -105,6 +127,10 @@ public partial class RLEnemyCombatAgent
             stats.Add("Objective/ContributedCaptures", _epContributedCaptures);
             stats.Add("Objective/Neutralizations", _epNeutralizes);
             stats.Add("Combat/TargetSwitches", _epTargetSwitches);
+            stats.Add("Combat/TargetAcquisitions", acquisitions);
+            stats.Add("Combat/Reacquisitions", reacquisitions);
+            stats.Add("Combat/SwitchesPerMinute", _epTargetSwitches * 60f / Mathf.Max(_epTime, 1f));
+            stats.Add("Combat/FocusDecisionFraction", focusDecisions / d);
             if (_epTargetDecisions > 0)
                 stats.Add("Combat/NonNearestTargetFraction", _epNonNearest / (float)_epTargetDecisions);
             stats.Add("Combat/EpisodeDecisions", d);
@@ -112,6 +138,25 @@ public partial class RLEnemyCombatAgent
             stats.Add($"Hero/{hero}/DamageDealt", _epDamageDealt);
             stats.Add($"Hero/{hero}/Killed", _epKilled);
             stats.Add($"Hero/{hero}/AttackUses", _epAttackUses);
+            stats.Add($"Hero/{hero}/DamagePerMinute", _rawDamage * 60f / Mathf.Max(1f, _epTime));
+            stats.Add($"Hero/{hero}/AllyHealingPerMinute", _allyHealing * 60f / Mathf.Max(1f, _epTime));
+            stats.Add($"Hero/{hero}/BlockedHPPerMinute", _blockedDamage * 60f / Mathf.Max(1f, _epTime));
+            stats.Add($"Hero/{hero}/Assists", _assists);
+            if (chargedUses + cancelledDraws > 0)
+            {
+                stats.Add($"Hero/{hero}/CancelledDraws", cancelledDraws);
+                stats.Add($"Hero/{hero}/ChargedShots", chargedUses);
+            }
+            if (chargedUses > 0)
+            {
+                stats.Add($"Hero/{hero}/MeanReleaseCharge", releasedCharge / chargedUses);
+                stats.Add($"Hero/{hero}/FullDrawFraction", fullDraws / (float)chargedUses);
+            }
+            stats.Add($"Hero/{hero}/OnPointFraction", _epOnPointTime / Mathf.Max(1f, _epTime));
+            if (_epAttackUses > 0)
+                stats.Add($"Hero/{hero}/EffectivePrimaryFraction", effectiveAttacks.Count / (float)_epAttackUses);
+            if (ultimateUses > 0)
+                stats.Add($"Hero/{hero}/TrackedUltimateSuccess", ultimateSuccesses / (float)ultimateUses);
         }
 
         _rawDamage = _environmentDeaths = _stuckTime = 0;
@@ -119,11 +164,16 @@ public partial class RLEnemyCombatAgent
         _epDamageDealt = _epDamageTaken = _epKilled = _epDied = 0f;
         _epHealed = 0f;
         effectiveAttacks.Clear();
+        releasedCharge = 0;
+        chargedUses = fullDraws = cancelledDraws = 0;
         _epRoleStats.Clear();
+        skillCounts.Clear();
+        ultimateUses = ultimateSuccesses = 0;
         _epHeldOutOfRange = 0;
         _epDecisions = _epWithTarget = _epWithLos = _epInRange = _epAttackUses = _epAbilityUses = _epObjectiveIntent = 0;
         _epTime = _epOnPointTime = _epContestTime = _epNeededAbsentTime = 0f;
         _epCaptures = _epContributedCaptures = _epNeutralizes = _epTargetSwitches = 0f;
         _epTargetDecisions = _epNonNearest = 0;
+        acquisitions = reacquisitions = focusDecisions = 0;
     }
 }

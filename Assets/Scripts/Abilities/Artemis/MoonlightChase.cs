@@ -4,6 +4,9 @@ using UnityEngine;
 
 public class MoonlightChase : Ultimate, IInitializable
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.Enemy, 30f, CastEffect.EmpoweredHit, window: duration);
+
     [Header("Hunt Parameters")]
     public float duration = 8f;
     public float speedBuffMultiplier = 1.3f; // +30% Movement Speed

@@ -7,6 +7,17 @@ public class TridentStrike : Attack, IInitializable
     public override float PreferredRange => Mathf.Min(6f, MaximumRange);
     public override float ChargeDuration => maxChargeTime;
     public override float ShotSpeed => ProjectileSpeed(tridentProjectilePrefab);
+    public override bool UsesGravity => true;
+    public override float MinimumDraw(float distance) =>
+        SquadCombatRules.TridentDraw(distance, EffectiveRange, MaximumRange, cooldown, maxChargeTime);
+
+    private float ThrowCharge(float held) =>
+        Mathf.Clamp01((held - cooldown) / Mathf.Max(.01f, maxChargeTime - cooldown));
+
+    public override float LaunchSpeed(float heldSeconds) =>
+        heldSeconds < cooldown ? 0f :
+        tridentProjectilePrefab && tridentProjectilePrefab.TryGetComponent<TridentProjectile>(out var spear)
+            ? spear.SpeedAt(ThrowCharge(heldSeconds)) : ShotSpeed;
     [Header("Melee Settings")]
     [SerializeField] private float thrustRadius = 0.6f;
 
@@ -42,11 +53,11 @@ public class TridentStrike : Attack, IInitializable
         if (!_isCharging) return;
         _isCharging = false;
         if (!CanUse()) return;
-        RecordAttack();
         float heldDuration = Time.time - _pressStartTime;
+        RecordAttack(heldDuration < cooldown ? -1f : ThrowCharge(heldDuration));
         if (heldDuration >= cooldown)
         {
-            float chargeRatio = Mathf.Clamp01((heldDuration - cooldown) / (maxChargeTime - cooldown));
+            float chargeRatio = ThrowCharge(heldDuration);
             ThrowTrident(chargeRatio);
         }
         else

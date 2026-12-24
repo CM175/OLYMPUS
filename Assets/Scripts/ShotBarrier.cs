@@ -7,6 +7,13 @@ public sealed class ShotBarrier : MonoBehaviour
 {
     private static readonly List<ShotBarrier> active = new List<ShotBarrier>();
     internal GameObject Owner { get; private set; }
+    private Ability source;
+    private int castId;
+    internal void CreditTo(Ability ability)
+    {
+        source = ability;
+        castId = ability.CastId;
+    }
     private SphereCollider sphere;
     private TeamMember team;
     private Material surface;
@@ -105,7 +112,7 @@ public sealed class ShotBarrier : MonoBehaviour
             saved = root.gameObject != Owner && root.TryGetComponent<TeamMember>(out var friend)
                 && friend.team == team.team && root.TryGetComponent<IDamageable>(out var hp) && !hp.IsDead;
         }
-        agent.RecordBlock(stopped, saved, ultimate);
+        agent.RecordBlock(stopped, saved, ultimate, source, castId);
     }
 
     public void Flash(Vector3 point)

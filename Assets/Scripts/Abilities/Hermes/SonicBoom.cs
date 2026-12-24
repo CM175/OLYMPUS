@@ -4,6 +4,9 @@ using UnityEngine;
 
 public class SonicBoom : Ultimate, IInitializable
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.Enemy, maxDistance + sweepRadius, CastEffect.Damage, .78f, moves: true);
+
     [Header("Dash Mechanics")]
     public float maxDistance = 25f;
     public float windupTime = 0.3f;

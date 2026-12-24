@@ -15,6 +15,9 @@ public partial class RLEnemyCombatAgent
     private sealed class AbilityWindow
     {
         public Ability ability;
+        public CastReceipt receipt;
+        public CastEffect expected;
+        public SkillCounts counts;
         public AbilityRole role;
         public RoleRewardSettings settings;
         public float openedAt, end;
@@ -22,6 +25,23 @@ public partial class RLEnemyCombatAgent
         public float startHpFrac, startDist, startPotential;
         public bool startLos, startThreat, startThreatened;
     }
+    private sealed class SkillCounts { public int uses, succeeded, missed; }
+    private readonly Dictionary<string, SkillCounts> skillCounts = new();
+    private int ultimateUses, ultimateSuccesses;
+
+    // Each cast can earn its outcome once even when several victims or ticks report it.
+    private void RecordEffect(Ability source, int id, CastEffect effect)
+    {
+        if (!squad || !MatchLive || !source) return;
+        var w = FindWindow(source);
+        if (w == null || Time.time > w.end || !w.receipt.Accept(id, w.expected, effect)) return;
+        w.counts.succeeded++;
+        if (source == _abilityManager.ultimateAbility) ultimateSuccesses++;
+        if (w.role == AbilityRole.Utility) PayAbilityReward(w.role, .10f);
+        else if (effect == CastEffect.Control) PayAbilityReward(w.role, .04f);
+        // Health changes and intercepted shots are paid at their actual amounts.
+    }
+
     private readonly List<AbilityWindow> _windows = new List<AbilityWindow>();
     private readonly Stack<AbilityWindow> _windowPool = new Stack<AbilityWindow>();
 
@@ -76,10 +96,20 @@ public partial class RLEnemyCombatAgent
         AbilityWindow w = _windowPool.Count > 0 ? _windowPool.Pop() : new AbilityWindow();
         w.ability = ability;
         w.role = role;
+        var rule = ability.BotRule;
+        w.expected = squad ? rule.Success : CastEffect.None;
+        w.receipt = new CastReceipt(ability.CastId);
+        w.counts = null;
+        if (w.expected != CastEffect.None)
+        {
+            string key = ability.GetType().Name;
+            if (!skillCounts.TryGetValue(key, out w.counts)) skillCounts[key] = w.counts = new SkillCounts();
+            w.counts.uses++;
+            if (ability == _abilityManager.ultimateAbility) ultimateUses++;
+        }
         w.settings = cfg;
         w.openedAt = Time.time;
-        float duration = ability is LightningBarrier storm ? storm.duration :
-            ability is HoplonGuard guard ? guard.duration : cfg.window;
+        float duration = rule.Window > 0f ? rule.Window : cfg.window;
         w.end = Time.time + Mathf.Max(0.1f, duration);
         w.damage = w.mitigated = w.damageTaken = w.mitigationPaid = 0f;
         w.startHpFrac = _selfDamageable != null
@@ -100,10 +130,16 @@ public partial class RLEnemyCombatAgent
             if (Time.time >= _windows[i].end) CloseAbilityWindow(_windows[i]);
     }
 
-    private void ClearAbilityWindows()
+    private void ClearAbilityWindows(bool onDeath = false)
     {
-        for (int i = 0; i < _windows.Count; i++) _windowPool.Push(_windows[i]);
-        _windows.Clear();
+        for (int i = _windows.Count - 1; i >= 0; --i)
+        {
+            var w = _windows[i];
+            // Deployed traps persist across lives. Resetting the episode always removes them.
+            if (onDeath && squad && float.IsPositiveInfinity(w.end)) continue;
+            _windows.RemoveAt(i);
+            _windowPool.Push(w);
+        }
     }
 
     private void PayAbilityReward(AbilityRole role, float amount)
@@ -129,6 +165,16 @@ public partial class RLEnemyCombatAgent
         st.damage += w.damage;
         st.mitigated += w.mitigated;
 
+        if (w.expected != CastEffect.None)
+        {
+            if (!w.receipt.Succeeded)
+            {
+                w.counts.missed++;
+                st.wasted++;
+                PayAbilityReward(w.role, -w.settings.wastePenalty);
+            }
+            return;
+        }
         if (w.role == AbilityRole.Damage)
         {
             if (w.damage <= 0f)
@@ -176,15 +222,22 @@ public partial class RLEnemyCombatAgent
     private void CreditAbilityDamage(float fraction, Ability dealer)
     {
         if (!useAbilityRewards || _windows.Count == 0) return;
-
-
+        if (dealer) RecordEffect(dealer, Ability.CurrentCastId, CastEffect.Damage);
 
         for (int i = 0; i < _windows.Count; i++)
         {
             AbilityWindow w = _windows[i];
             if (Time.time > w.end) continue;
 
-            if ((dealer != null && w.ability == dealer) || w.role == AbilityRole.Buff)
+            if (w.expected == CastEffect.EmpoweredHit && dealer && dealer == _abilityManager.primaryAttack &&
+                w.ability && w.ability.isExecuting)
+            {
+                RecordEffect(w.ability, w.receipt.Id, CastEffect.EmpoweredHit);
+                ApplyDamageCredit(w, fraction);
+                continue;
+            }
+            if ((dealer != null && w.ability == dealer && w.receipt.Id == Ability.CurrentCastId) ||
+                (w.role == AbilityRole.Buff && w.expected == CastEffect.None))
             {
                 ApplyDamageCredit(w, fraction);
 
@@ -198,8 +251,8 @@ public partial class RLEnemyCombatAgent
         PayAbilityReward(w.role, w.settings.damageBonus * fraction);
     }
 
-    // Credited to the most recently opened defensive/buff/utility window, paid immediately, capped per use.
-    public void RecordBlock(int stopped, bool protectedAlly, bool ultimate)
+    // Shield credit belongs to the exact barrier responsible for the interception.
+    public void RecordBlock(int stopped, bool protectedAlly, bool ultimate, Ability source, int castId)
     {
         if (!MatchLive || _isTrainingDead || stopped <= 0) return;
         _blockedDamage += stopped;
@@ -207,7 +260,8 @@ public partial class RLEnemyCombatAgent
         for (int i = _windows.Count - 1; i >= 0; --i)
         {
             var w = _windows[i];
-            if (w.role != AbilityRole.Defensive || w.end < Time.time) continue;
+            if (w.ability != source || w.receipt.Id != castId || w.end < Time.time) continue;
+            RecordEffect(source, castId, CastEffect.Block);
             w.mitigated += stopped / (float)Mathf.Max(1, _selfDamageable.MaxHealth);
             float bonus = stopped * .001f + (protectedAlly ? .15f : 0f) + (ultimate ? .30f : 0f);
             float pay = Mathf.Min(bonus, Mathf.Max(0, mitigationRewardCapPerUse - w.mitigationPaid));
@@ -226,10 +280,14 @@ public partial class RLEnemyCombatAgent
         for (int i = 0; i < _windows.Count; i++)
         {
             AbilityWindow w = _windows[i];
-            if (Time.time > w.end || w.role == AbilityRole.Damage || w.role == AbilityRole.Mobility) continue;
+            // Passive armor must not make an unused shield, trap or heal look successful.
+            if ((w.expected != CastEffect.None && w.expected != CastEffect.EmpoweredHit) || Time.time > w.end || w.role == AbilityRole.Damage || w.role == AbilityRole.Mobility) continue;
             if (target == null || w.openedAt >= target.openedAt) target = w;
         }
         if (target == null) return;
+        if (target.expected == CastEffect.EmpoweredHit && target.role == AbilityRole.Defensive &&
+            _selfDamageable.IsInvincible)
+            RecordEffect(target.ability, target.receipt.Id, CastEffect.EmpoweredHit);
 
         float frac = mitigated / (float)Mathf.Max(1, _selfDamageable.MaxHealth);
         target.mitigated += frac;

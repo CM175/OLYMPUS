@@ -4,6 +4,9 @@ using UnityEngine;
 
 public class ReleaseTheKraken : Ultimate, IInitializable
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.Enemy, radius, CastEffect.Damage, window: suctionDuration + pauseDuration + 1f);
+
     [Header("Kraken Zone")]
     public float radius = 9f;
     public int eruptionDamage = 70;

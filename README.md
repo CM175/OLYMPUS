@@ -1,5 +1,7 @@
 # OLYMPUS
 
+Start with the [Phase 2 combat pilot and evaluation guide](PHASE2.md) to train from SquadPilot02 and compare the two models.
+
 **Mount Olympus and Styx | Unity 6 URP | 5v5**
 
 Open the project with **6000.3.9f1** as pinned in ProjectSettings. Play [OlympusGame](Assets/Scenes/OlympusGame.unity), choose a hero, then deploy. Press F2 during selection for bot reaction speed. The Desktop Player build starts the game. The Training Player build starts the separate arena.

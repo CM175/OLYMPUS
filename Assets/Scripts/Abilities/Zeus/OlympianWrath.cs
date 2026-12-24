@@ -4,6 +4,9 @@ using UnityEngine;
 
 public class OlympianWrath : Ultimate
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.Enemy, radius, CastEffect.Damage, window: duration + .2f);
+
     public float radius = 15f;
     public float duration = 6f;
     public float strikeInterval = 0.5f;

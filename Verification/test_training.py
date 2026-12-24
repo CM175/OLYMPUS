@@ -18,7 +18,7 @@ class TrainingChecks(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        for name in ("Assets/Prefabs/Enemy.prefab", "Assets/Scripts/TrainingArena.cs",
+        for name in ("Assets/Prefabs/Enemy.prefab", "Assets/AIModels/CombatAgent.onnx.meta", "Assets/Scripts/TrainingArena.cs",
                      "Assets/Scripts/TrainingMatchManager.cs", "Assets/Scripts/SquadSession.cs",
                      "Assets/Scripts/RLEnemyCombatAgent.Squad.cs", "train_olympus.py"):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
@@ -58,6 +58,11 @@ def run_cli(flags):
             self.assertEqual(data["environment_parameters"]["olympus_lesson"], 3)
             self.assertGreaterEqual(agent["max_steps"], 2 * agent["self_play"]["team_change"])
             self.assertEqual(agent["hyperparameters"]["buffer_size"] % agent["hyperparameters"]["batch_size"], 0)
+
+    def test_wrong_prefab_model(self):
+        meta = self.root / "Assets/AIModels/CombatAgent.onnx.meta"
+        meta.write_text("guid: " + "0" * 32)
+        self.assertIn("89-input CombatAgent fallback", self.invoke("check", fail=True))
 
     def test_legacy(self):
         self.invoke("smoke")

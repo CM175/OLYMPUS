@@ -2,14 +2,19 @@ using UnityEngine;
 
 public class MoonlightTrapAbility : Ability
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.Free, 0, CastEffect.Control, window: float.PositiveInfinity);
+
     public GameObject trapPrefab;
     public GameObject spawnedTrap;
 
-    protected override void Activate()
+    private Vector3 spawnPos;
+    private Quaternion spawnRot;
+
+    protected override bool CanUse()
     {
+        if (!base.CanUse() || !trapPrefab) return false;
         Transform root = transform.root;
-        Vector3 spawnPos;
-        Quaternion spawnRot;
 
         if (playerCamera != null)
         {
@@ -28,17 +33,23 @@ public class MoonlightTrapAbility : Ability
         if (Physics.Linecast(origin, spawnPos, ground, QueryTriggerInteraction.Ignore) ||
             (trapPrefab.TryGetComponent<BoxCollider>(out var box) &&
              Physics.CheckBox(spawnPos + spawnRot * box.center, box.size * .5f, spawnRot, ground, QueryTriggerInteraction.Ignore)))
+            return false;
+        return true;
+    }
+
+    protected override void Activate()
+    {
+        if (spawnedTrap != null)
         {
-            isExecuting = false;
-            return;
+            spawnedTrap.SetActive(false);
+            Destroy(spawnedTrap);
         }
-        if (spawnedTrap != null) Destroy(spawnedTrap);
 
         spawnedTrap = Instantiate(trapPrefab, spawnPos, spawnRot);
         MoonlightTrap trap = spawnedTrap.GetComponent<MoonlightTrap>();
         if (trap != null)
         {
-            trap.SetAttacker(root.gameObject, this);
+            trap.SetAttacker(Owner, this);
         }
         StartCooldown();
     }

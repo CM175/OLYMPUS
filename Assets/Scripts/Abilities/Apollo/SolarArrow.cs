@@ -11,9 +11,11 @@ public class SolarArrow : BaseProjectile
     public int maxDamageOrHealing = 60;
     public float damageOverTimeDuration = 0.5f;
 
+    internal float SpeedAt(float fraction) => Mathf.Lerp(minSpeed, maxSpeed, fraction);
+
     public void SetCharge(float chargeRatio)
     {
-        speed = Mathf.Lerp(minSpeed, maxSpeed, chargeRatio);
+        speed = SpeedAt(chargeRatio);
         damage = Mathf.RoundToInt(Mathf.Lerp(minDamageOrHealing, maxDamageOrHealing, chargeRatio));
         gravityScale = Mathf.Lerp(1.0f, 0.1f, chargeRatio);
 

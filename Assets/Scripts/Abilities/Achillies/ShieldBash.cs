@@ -3,6 +3,9 @@ using UnityEngine;
 
 public class ShieldBash : Ability, IInitializable
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.Enemy, dashSpeed * dashDuration + hitSweepRadius + .65f, CastEffect.Damage | CastEffect.Control, .80f, moves: true);
+
     [Header("Dash")]
     public float dashSpeed = 10f;
     public float dashDuration = 0.15f;
@@ -74,13 +77,17 @@ public class ShieldBash : Ability, IInitializable
 
             if (closest != null)
             {
-                Debug.Log($"ShieldBash hit {closest.name} at distance {nearest}");
                 Transform other = closest.transform.root;
                 var target = other.GetComponent<IDamageable>() ?? closest.GetComponent<IDamageable>();
                 if (target != null && (myTeam == null || myTeam.IsEnemy(other.gameObject)))
                 {
                     Deal(target, damage);
-                    other.GetComponent<IMovementController>()?.ApplySlow(slowMultiplier, slowDuration);
+                    var victim = other.GetComponent<IMovementController>();
+                    if (victim != null && !target.IsDead)
+                    {
+                        victim.ApplySlow(slowMultiplier, slowDuration);
+                        if (slowMultiplier < 1f && slowDuration > 0f) ReportEffect(CastEffect.Control, CastId);
+                    }
                 }
                 AbilityVfx.Impact(shield, AbilityVfx.Gold);
                 break;

@@ -12,9 +12,11 @@ public class TridentProjectile : BaseProjectile
     public float knockbackImpulse = 12f;
 
 
+    internal float SpeedAt(float fraction) => Mathf.Lerp(minSpeed, maxSpeed, fraction);
+
     public void SetCharge(float ratio)
     {
-        speed = Mathf.Lerp(minSpeed, maxSpeed, ratio);
+        speed = SpeedAt(ratio);
         damage = Mathf.RoundToInt(Mathf.Lerp(minDamage, maxDamage, ratio));
         gravityScale = Mathf.Lerp(0.8f, 0.1f, ratio);
 

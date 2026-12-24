@@ -4,6 +4,9 @@ using System.Collections.Generic;
 
 public class Charge : Ability, IInitializable
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.Enemy, chargeSpeed * chargeDuration + hitSweepRadius, CastEffect.Damage, .75f, chargeDuration + .5f, true);
+
     [Header("Charge Speeds")]
     [SerializeField] private float chargeSpeed = 5f;
     [SerializeField] private float chargeDuration = 2.0f;

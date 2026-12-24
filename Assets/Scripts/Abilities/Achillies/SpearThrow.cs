@@ -2,6 +2,9 @@ using UnityEngine;
 
 public class SpearThrow : Ability
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.Enemy, spearPrefab && spearPrefab.TryGetComponent<BaseProjectile>(out var shot) ? shot.maxRange : 0f, CastEffect.Damage, .94f);
+
     [Header("Projectile Settings")]
     public GameObject spearPrefab;
     public int damage = 30;

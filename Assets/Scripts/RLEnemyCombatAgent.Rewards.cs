@@ -212,7 +212,7 @@ public partial class RLEnemyCombatAgent
             AddReward(deathPenalty);
         }
         _hasAimTarget = false;
-        ClearAbilityWindows();   // death is already penalised; do not also settle the windows
+        ClearAbilityWindows(onDeath: true);   // death is already penalised; do not also settle the windows
         _lastHealCheckHp = -1;
         UnsubscribeFromTarget();
         _currentTarget = null;

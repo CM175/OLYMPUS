@@ -30,12 +30,14 @@ public class BaseProjectile : MonoBehaviour
     public GameObject Shooter => attackerRoot;
     public Vector3 Velocity => rb && !rb.isKinematic ? rb.linearVelocity : Vector3.zero;
     protected Ability sourceAbility;
+    protected int sourceCastId;
     private int sourceAttempt;
     public void SetAttacker(GameObject attacker, Ability source)
     {
         if (attacker && attacker.TryGetComponent<TeamMember>(out var team) && team.Arena)
             team.Arena.Track(this);
         sourceAbility = source;
+        sourceCastId = source ? source.CastId : 0;
         sourceAttempt = source is Attack attack ? attack.AttemptId : 0;
         SetAttacker(attacker);
     }
@@ -145,7 +147,7 @@ public class BaseProjectile : MonoBehaviour
             Destroy(gameObject);
             return;
         }
-        Ability.WithSource(sourceAbility, () => OnImpact(other), sourceAttempt);
+        Ability.WithSource(sourceAbility, () => OnImpact(other), sourceAttempt, sourceCastId);
     }
 
     protected virtual void OnImpact(Collider other)

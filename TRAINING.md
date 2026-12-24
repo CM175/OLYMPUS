@@ -1,8 +1,10 @@
 # OLYMPUS squad training
 
+Start with the [Phase 2 combat pilot and evaluation guide](PHASE2.md) to train from SquadPilot02 and compare the two models.
+
 ## First run
 
-Open this checkout in Unity **6000.3.9f1**. The project pins that version. Opening it with 6000.0.58f1 can cause built-in package errors. Run **Olympus → AI → Check policy contracts** and check the Console. The existing Enemy prefab and CombatAgent ONNX remain the default for normal matches.
+Open this checkout in Unity **6000.3.9f1**. The project pins that version. Opening it with 6000.0.58f1 can cause built-in package errors. Run **Olympus → AI → Check policy contracts** and check the Console. The Enemy prefab keeps CombatAgent as the fallback. This checkout includes the optional Resources/SquadAgent.onnx for normal matches.
 
 Use the existing working Python environment, or make a separate environment with Python 3.10.12. From the project root on Windows, a clean setup is
 

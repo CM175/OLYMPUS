@@ -3,6 +3,9 @@ using UnityEngine;
 
 public class SoulChain : Ability, IInitializable
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.Enemy, chainRange, CastEffect.Control | CastEffect.Damage, .94f);
+
     [Header("Chain Projectile")]
     [SerializeField] private float chainSpeed = 90f;
     [SerializeField] private float chainRange = 20f;
@@ -112,6 +115,7 @@ public class SoulChain : Ability, IInitializable
         if (hitDamage > 0) Deal(dmg, hitDamage);
         _victimMove?.HaltVelocity();
         _victimMove?.Root(tetherDuration + 0.1f);
+        if (_victimMove != null && !dmg.IsDead && _victimMove.IsRooted) ReportEffect(CastEffect.Control, CastId);
         BlockMobility(victimAbilities, tetherDuration);
         AbilityVfx.Impact(impactPoint, AbilityVfx.Violet, 1f);
         AbilityVfx.Aura(victim, AbilityVfx.Violet, tetherDuration, 0.6f);

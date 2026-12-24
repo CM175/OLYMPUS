@@ -4,6 +4,9 @@ using UnityEngine.SceneManagement;
 /// <summary>Zeus' mobile lightning sphere. The detached shield cannot count as a character hitbox.</summary>
 public class LightningBarrier : Ability
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.Free, 0, CastEffect.Block, window: duration);
+
     public float duration = 4f;
     public int contactDamage = 10;
 
@@ -26,7 +29,9 @@ public class LightningBarrier : Ability
         expires = Time.time + duration;
         bubble = Instantiate(vfxPrefab, wearer.transform.position + Vector3.up, wearer.transform.rotation);
         if (bubble.scene != wearer.scene) SceneManager.MoveGameObjectToScene(bubble, wearer.scene);
-        bubble.GetComponent<ShotBarrier>().Bind(wearer);
+        var barrier = bubble.GetComponent<ShotBarrier>();
+        barrier.Bind(wearer);
+        barrier.CreditTo(this);
         bubble.GetComponent<BarrierDamage>().damage = contactDamage;
     }
 

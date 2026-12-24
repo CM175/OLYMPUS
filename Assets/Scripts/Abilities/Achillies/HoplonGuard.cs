@@ -3,6 +3,9 @@ using UnityEngine;
 /// <summary>Shift raises a frontal screen. Recast to lower it and begin recovery.</summary>
 public sealed class HoplonGuard : Ability
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.Free, 0, CastEffect.Block, window: duration);
+
     [Min(0.1f)] public float duration = 3f;
     [Min(0.1f)] public float width = 2.4f;
     [Min(0.1f)] public float height = 2.5f;
@@ -18,6 +21,7 @@ public sealed class HoplonGuard : Ability
         health = Owner.GetComponent<IDamageable>();
         expires = Time.time + duration;
         screen = ShotBarrier.Create(Owner, width, height);
+        screen.CreditTo(this);
         Follow();
         screen.gameObject.SetActive(true);
         AbilityVfx.Ring(Owner.transform.position + Vector3.up * 0.08f, AbilityVfx.Gold, 1.2f);

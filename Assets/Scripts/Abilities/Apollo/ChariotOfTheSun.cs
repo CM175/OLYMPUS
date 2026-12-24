@@ -9,6 +9,9 @@ using UnityEngine;
 /// </summary>
 public class ChariotOfTheSun : Ultimate
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.FightOrWounded, placeRange + radius, CastEffect.Healing | CastEffect.Damage, window: duration + windupTime + .25f);
+
     [Header("Placement")]
     [Tooltip("Max distance from the caster's aim at which the beam can land.")]
     public float placeRange = 30f;
@@ -138,7 +141,7 @@ public class ChariotOfTheSun : Ultimate
             }
             else
             {
-                dmg.ApplyHeal(healPerTick, owner);
+                WithSource(this, () => dmg.ApplyHeal(healPerTick, owner));
 
                 // ApplySlow with a multiplier above 1 acts as a haste; re-applied every tick,
                 // so it simply expires shortly after the ally leaves the beam.

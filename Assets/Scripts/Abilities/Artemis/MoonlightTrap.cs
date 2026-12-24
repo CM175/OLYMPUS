@@ -103,7 +103,8 @@ public class MoonlightTrap : BaseProjectile
         {
             return false;
         }
-        Ability.WithSource(sourceAbility, () => ApplyDamage(victim));
+        if (sourceAbility) sourceAbility.ReportEffect(CastEffect.Control, sourceCastId);
+        Ability.WithSource(sourceAbility, () => ApplyDamage(victim), cast: sourceCastId);
         
         // OPTIMIZED: Replaced concrete EnemyAI and PlayerController lookups with our unified interface contract hook
         IMovementController movement = victimRoot.GetComponent<IMovementController>();

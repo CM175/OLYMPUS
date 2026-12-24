@@ -2,6 +2,9 @@ using UnityEngine;
 
 public class TidalWave : Ability, IInitializable
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.Enemy, waveProjectilePrefab && waveProjectilePrefab.TryGetComponent<BaseProjectile>(out var wave) ? wave.maxRange : 0f, CastEffect.Damage, .84f);
+
     [Header("Wave Setup")]
     public GameObject waveProjectilePrefab;
     public float forwardSpawnOffset = 1.5f;

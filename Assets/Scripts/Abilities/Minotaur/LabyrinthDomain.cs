@@ -3,6 +3,9 @@ using System.Collections;
 
 public class LabyrinthDomain : Ultimate, IInitializable
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.Enemy, arenaRadius, CastEffect.Damage);
+
     [Header("Arena Settings")]
     [SerializeField] private GameObject pillarPrefab;
     [SerializeField] private Vector3 pillarScale = new Vector3(100f, 100f, 100f);

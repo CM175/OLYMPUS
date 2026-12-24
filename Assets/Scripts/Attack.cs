@@ -12,6 +12,13 @@ public abstract class Attack : Ability
     public virtual float ChargeDuration => 0f;
     public virtual bool HealsAllies => false;
     public virtual float ShotSpeed => 0f;
+
+    /// <summary>Simulation-time draw floor for squad AI only. Player input remains unrestricted.</summary>
+    public virtual float MinimumDraw(float distance) =>
+        ChargeDuration * SquadCombatRules.DrawFraction(distance, MaximumRange);
+
+    public virtual float LaunchSpeed(float heldSeconds) => ShotSpeed;
+    public virtual bool UsesGravity => false;
     protected static float ProjectileSpeed(GameObject prefab) =>
         prefab && prefab.TryGetComponent<BaseProjectile>(out var projectile) ? projectile.speed : 0f;
 
@@ -47,10 +54,10 @@ public abstract class Attack : Ability
         StartCooldown();
     }
 
-    protected void RecordAttack()
+    protected void RecordAttack(float charge = -1f)
     {
         if (Owner.TryGetComponent<TeamMember>(out var team)) team.SignalAttack();
-        if (Owner.TryGetComponent<RLEnemyCombatAgent>(out var bot)) AttemptId = bot.RecordAttack();
+        if (Owner.TryGetComponent<RLEnemyCombatAgent>(out var bot)) AttemptId = bot.RecordAttack(charge);
     }
 
     protected override void Activate(){}

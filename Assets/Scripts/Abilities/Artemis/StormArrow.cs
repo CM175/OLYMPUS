@@ -12,11 +12,13 @@ public class StormArrow : BaseProjectile
     
     public int maxDamage = 125;
     
+    internal float SpeedAt(float fraction) => Mathf.Lerp(minSpeed, maxSpeed, fraction);
+
     public void SetCharge(float chargeRatio)
     {
         // Scale stats based on bow charge
         damage = Mathf.RoundToInt(Mathf.Lerp(minDamage, maxDamage, chargeRatio));
-        speed = Mathf.Lerp(minSpeed, maxSpeed, chargeRatio);
+        speed = SpeedAt(chargeRatio);
 
         if (rb == null) rb = GetComponent<Rigidbody>();
         

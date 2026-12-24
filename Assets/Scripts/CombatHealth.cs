@@ -29,6 +29,19 @@ public abstract class CombatHealth : MonoBehaviour, IDamageable
     private IIncomingArmor armor;
     public IEnemyHitListener HitListener { get; private set; }
 
+    /// <summary>Allow a visible target to be prioritised after a nearby teammate hits it.</summary>
+    internal bool UnderFocus(TeamMember teammate)
+    {
+        foreach (var pair in contributors)
+        {
+            if (!pair.Key || pair.Key == teammate.gameObject || Time.time - pair.Value > 1.2f) continue;
+            if (pair.Key.TryGetComponent<TeamMember>(out var other) && other.team == teammate.team &&
+                other.Arena == teammate.Arena && (teammate.transform.position - other.transform.position).sqrMagnitude <= 400f)
+                return true;
+        }
+        return false;
+    }
+
     public void OnHeroLoaded(Hero hero)
     {
         maxHealth = hero.health;
@@ -105,6 +118,8 @@ public abstract class CombatHealth : MonoBehaviour, IDamageable
         int restored = Math.Min(maxHealth - currentHealth, heal);
         currentHealth += restored;
         CreditSource(healer, restored);
+        if (healer && Ability.CurrentDealer && Ability.CurrentDealer.transform.root.gameObject == healer)
+            Ability.CurrentDealer.ReportEffect(CastEffect.Healing, Ability.CurrentCastId);
         if (healer && healer != gameObject && healer.TryGetComponent<RLEnemyCombatAgent>(out var ally))
             ally.RecordHeal(this, restored);
     }
@@ -128,16 +143,16 @@ public abstract class CombatHealth : MonoBehaviour, IDamageable
     {
         if (IsDead || total <= 0) return;
         if (duration <= 0f) apply(total, source);
-        else StartCoroutine(ApplyOverTime(total, duration, source, apply, Ability.CurrentDealer, Ability.CurrentAttempt));
+        else StartCoroutine(ApplyOverTime(total, duration, source, apply, Ability.CurrentDealer, Ability.CurrentAttempt, Ability.CurrentCastId));
     }
 
-    private IEnumerator ApplyOverTime(int total, float duration, GameObject source, Action<int, GameObject> apply, Ability dealer, int attempt)
+    private IEnumerator ApplyOverTime(int total, float duration, GameObject source, Action<int, GameObject> apply, Ability dealer, int attempt, int cast)
     {
         var schedule = new HealthEffectSchedule(total, duration);
         while (!IsDead && !schedule.Complete)
         {
             int amount = schedule.Advance(Time.deltaTime);
-            if (amount > 0) Ability.WithSource(dealer, () => apply(amount, source), attempt);
+            if (amount > 0) Ability.WithSource(dealer, () => apply(amount, source), attempt, cast);
             yield return null;
         }
     }

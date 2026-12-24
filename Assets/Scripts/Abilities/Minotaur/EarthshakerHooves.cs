@@ -3,6 +3,9 @@ using System.Collections.Generic;
 
 public class EarthshakerHooves : Ability, IInitializable
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.Enemy, stompRadius, CastEffect.Damage);
+
     [Header("Stomp Settings")]
     [SerializeField] private float stompRadius = 6.0f;
     [SerializeField] private int baseDamage = 30;

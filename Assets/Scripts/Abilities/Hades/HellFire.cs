@@ -4,6 +4,9 @@ using UnityEngine;
 
 public class HellFire : Ability, IInitializable
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.Enemy, radius, CastEffect.Damage, window: duration + .2f);
+
     [Header("Hellfire Settings")]
     [SerializeField] private float radius = 6f;
     [SerializeField] private int initialDamage = 40;

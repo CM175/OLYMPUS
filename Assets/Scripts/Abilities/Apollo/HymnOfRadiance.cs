@@ -3,6 +3,9 @@ using UnityEngine;
 
 public class HymnOfRadiance : Ability
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.Wounded, burstRadius, CastEffect.Healing, window: healOrDamageDuration + .3f);
+
     public float burstRadius = 8f;
     public int healAmount = 50;
     public float healOrDamageDuration = 1.5f;
@@ -19,9 +22,11 @@ public class HymnOfRadiance : Ability
         {
             Transform targetRoot = target.transform.root;
             if (!_seen.Add(targetRoot) || myTeam == null ||
-                !targetRoot.TryGetComponent<TeamMember>(out var team) || team.team != myTeam.team) continue;
+                !targetRoot.TryGetComponent<TeamMember>(out var team) || team.team != myTeam.team || team.Arena != myTeam.Arena) continue;
 
-            targetRoot.GetComponent<IDamageable>()?.HealOverTime(healAmount, healOrDamageDuration, owner);
+            var health = targetRoot.GetComponent<IDamageable>();
+            if (health != null)
+                WithSource(this, () => health.HealOverTime(healAmount, healOrDamageDuration, owner));
         }
 
         if (vfxPrefab != null)

@@ -22,6 +22,35 @@ public partial class RLEnemyCombatAgent
     private int _candidateCount;
     private int _alliesNearby, _enemiesNearby, _alliesOnPoint, _enemiesOnPoint;
     private float _nextPerceptionTime;
+    [SerializeField, Min(0f)] private float commitmentSeconds = .55f;
+    private float acquiredAt, woundedDistance;
+    private int acquisitions, reacquisitions, focusDecisions;
+    private Transform lostTarget;
+    private float lostAt;
+
+    private static float HealthRatio(IDamageable health) =>
+        health == null ? 1f : health.CurrentHealth / (float)Mathf.Max(1, health.MaxHealth);
+
+    private bool MaySelect(Candidate candidate)
+    {
+        if (!squad || !_currentTarget || candidate.root == _currentTarget) return true;
+        float elapsed = Time.time - acquiredAt;
+        if (elapsed >= commitmentSeconds) return true;
+        float reach = GetCombatRange();
+        return SquadCombatRules.MaySwitch(elapsed, commitmentSeconds, HealthRatio(_targetDamageable),
+            HealthRatio(candidate.dmg), candidate.dmg is CombatHealth hp && hp.UnderFocus(_teamMember),
+            Vector3.Distance(transform.position, _currentTarget.position) <= reach, candidate.dist <= reach);
+    }
+
+    // Never mask all options when the old target has just left the candidate list.
+    private int LockedSlot()
+    {
+        if (squad && _currentTarget && Time.time - acquiredAt < commitmentSeconds)
+            for (int i = 0; i < _candidateCount; i++)
+                if (_candidates[i].root == _currentTarget) return i;
+        return -1;
+    }
+
 
     private readonly Collider[] _overlapBuffer = new Collider[256];   // other arenas inside detectionRange also land here; too small a buffer can drop the real opponent
 
@@ -48,6 +77,8 @@ public partial class RLEnemyCombatAgent
             || !IsTargetVisible(_currentTarget)
             || Vector3.Distance(transform.position, _currentTarget.position) > detectionRange * 1.5f)
         {
+            lostTarget = _currentTarget;
+            lostAt = Time.time;
             SetTarget(null, null);
         }
     }
@@ -57,6 +88,7 @@ public partial class RLEnemyCombatAgent
         _candidateCount = 0;
         ally = null;
         allyHealth = 2f;
+        woundedDistance = HealthRatio(_selfDamageable) < .98f ? 0f : float.PositiveInfinity;
         _alliesNearby = _enemiesNearby = _alliesOnPoint = _enemiesOnPoint = 0;
         _seenRoots.Clear();
 
@@ -101,6 +133,7 @@ public partial class RLEnemyCombatAgent
             if (friendly)
             {
                 float hp = dmg.CurrentHealth / (float)Mathf.Max(1, dmg.MaxHealth);
+                if (hp < .98f) woundedDistance = Mathf.Min(woundedDistance, Vector3.Distance(transform.position, root.position));
                 if (hp < allyHealth) { ally = root; allyHealth = hp; }
                 _alliesNearby++;
                 if (onPoint) _alliesOnPoint++;
@@ -157,6 +190,7 @@ public partial class RLEnemyCombatAgent
             return;
         }
 
+        acquiredAt = Time.time;
         _lastTargetPosition = target.position;
         memoryPosition = target.position;
         memoryUntil = Time.time + 2.5f;
@@ -172,14 +206,19 @@ public partial class RLEnemyCombatAgent
         Candidate c = _candidates[slot];
         if (c.root == null || !c.root.gameObject.activeInHierarchy || c.dmg == null || c.dmg.IsDead || !IsTargetVisible(c.root)) return;
 
+        if (LockedSlot() >= 0 && !MaySelect(c)) return;
+        if (c.dmg is CombatHealth hp && hp.UnderFocus(_teamMember)) focusDecisions++;
         if (_candidateCount >= 2)
         {
             _epTargetDecisions++;
             if (slot > 0) _epNonNearest++;
         }
         if (c.root == _currentTarget) return;
+        if (_currentTarget) _epTargetSwitches++;
+        else if (c.root == lostTarget && Time.time - lostAt < 2.5f) reacquisitions++;
+        else acquisitions++;
+        lostTarget = null;
         SetTarget(c.root, c.dmg);
-        _epTargetSwitches += 1f;
     }
 
     private void UpdateTargetVelocity()

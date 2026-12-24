@@ -37,19 +37,45 @@ public partial class RLEnemyCombatAgent
         Vector3 goal;
         if (_intent == 3 && ally)
         {
-            // Interpose between the most injured nearby ally and a visible attacker.
-            goal = ally.position + (_currentTarget ? (enemy - ally.position).normalized : -ally.forward) * 2f;
+            // Protect from the front as a tank, from behind as a support, or from the side.
+            Vector3 toward = _currentTarget ? (enemy - ally.position).normalized : ally.forward;
+            string role = _selfHeroManager && _selfHeroManager.currentHero ? _selfHeroManager.currentHero.role : "";
+            Vector3 side = Vector3.Cross(Vector3.up, toward) * (_moveAction < 5 ? 1f : -1f);
+            goal = ally.position + (role == "Vanguard" ? toward * 2f :
+                role == "Mystic" ? -toward * 3f + side : side * (role == "Trickster" ? 4f : 2.5f));
         }
         else if (_intent != 3 && (_currentTarget || memoryUntil > Time.time))
         {
             Vector3 flank = Vector3.Cross(Vector3.up, dir) * (_moveAction < 5 ? 1f : -1f);
-            goal = _intent == 2 ? pos - dir * 7f + flank * 2f : enemy + flank * 6f - dir * 2f;
+            goal = _intent == 2 ? RetreatGoal(pos, enemy, dir, flank) : enemy + flank * 6f - dir * 2f;
         }
         else return false;
         if (_arena) goal = _arena.ClampToBounds(goal);
         if (!NavMesh.SamplePosition(goal, out var hit, 3f, _agent.areaMask)) return false;
         _agent.stoppingDistance = .6f;
         return _agent.SetDestination(hit.position);
+    }
+
+    // Evaluate only during a retreat repath. A short clear NavMesh segment avoids routing around a wall.
+    private Vector3 RetreatGoal(Vector3 pos, Vector3 threat, Vector3 toward, Vector3 flank)
+    {
+        bool regroup = ally && (_enemiesNearby > _alliesNearby + 1 || IsLowHealth());
+        Vector3 best = pos - toward * 7f + flank * 2f;
+        float top = float.NegativeInfinity;
+        for (int i = 0; i < (regroup ? 4 : 3); i++)
+        {
+            Vector3 goal = i == 3 ? Vector3.MoveTowards(pos, ally.position, 7f) :
+                pos - toward * (i == 0 ? 7f : 3f) + flank * (i == 0 ? 1f : i == 1 ? 6f : -6f);
+            if (_arena) goal = _arena.ClampToBounds(goal);
+            if (!NavMesh.SamplePosition(goal, out var hit, 2f, _agent.areaMask) ||
+                NavMesh.Raycast(pos, hit.position, out _, _agent.areaMask)) continue;
+            Vector3 eye = Vector3.up * 1.25f;
+            bool cover = Physics.Linecast(threat + eye, hit.position + eye, lineOfSightBlockMask, QueryTriggerInteraction.Ignore);
+            float score = SquadCombatRules.RetreatScore(Vector3.Distance(threat, hit.position),
+                Vector3.Distance(pos, hit.position), cover, regroup ? Vector3.Distance(ally.position, hit.position) : 0f, regroup);
+            if (score > top) { best = hit.position; top = score; }
+        }
+        return best;
     }
 
     private float RayFraction(Vector3 start, Vector3 direction, float distance) =>

@@ -12,6 +12,8 @@ public class AbilityManager : MonoBehaviour
     public Ultimate ultimateAbility;
 
     public event System.Action<Ability> Started;
+    internal event System.Action<Ability, int, CastEffect> Effect;
+    internal void NotifyEffect(Ability source, int id, CastEffect effect) => Effect?.Invoke(source, id, effect);
     internal void NotifyStarted(Ability ability) => Started?.Invoke(ability);
     private InputSystem_Actions _input;
     private PlayerHealth human;

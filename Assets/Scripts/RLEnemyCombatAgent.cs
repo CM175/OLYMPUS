@@ -220,6 +220,7 @@ public partial class RLEnemyCombatAgent : Agent
         _selfDamageable = GetComponent<IDamageable>();
         _selfHeroManager = GetComponent<HeroManager>();
         _abilityManager.Started += OnCastStarted;
+        _abilityManager.Effect += RecordEffect;
         ValidateBrainSetup();
         EnforceRewardSanity();
 
@@ -307,12 +308,12 @@ public partial class RLEnemyCombatAgent : Agent
         if (_isTrainingDead || !MatchLive) return;
 
         RefreshPerception();
-        UpdatePrimaryHold();
         if (_agent && _agent.enabled && _agent.isOnNavMesh && _agent.hasPath && !_agent.pathPending &&
             !_agent.isStopped && !_movement.IsStunned && !_movement.IsRooted && !_movement.IsDashing &&
             _agent.remainingDistance > _agent.stoppingDistance + 1f && _agent.velocity.sqrMagnitude < .04f)
             _stuckTime += Time.deltaTime;
         UpdateTargetVelocity();
+        UpdatePrimaryHold();
         UpdateLineOfSight();
         if (Time.time >= _nextNavTime)
         {
@@ -330,6 +331,10 @@ public partial class RLEnemyCombatAgent : Agent
         if (_teamMember) _teamMember.ResetSound();
         _intent = IntentEngage;
         memoryUntil = 0;
+        lostTarget = drawTarget = null;
+        releaseRequested = drawingHeal = false;
+        acquiredAt = float.NegativeInfinity;
+        woundedDistance = float.PositiveInfinity;
         ally = null;
         if (firepoint) firepoint.localRotation = Quaternion.identity;
         firePitch = 0;
@@ -440,7 +445,11 @@ public partial class RLEnemyCombatAgent : Agent
 
     private void OnDestroy()
     {
-        if (_abilityManager) _abilityManager.Started -= OnCastStarted;
+        if (_abilityManager)
+        {
+            _abilityManager.Started -= OnCastStarted;
+            _abilityManager.Effect -= RecordEffect;
+        }
         if (_selfDamageable != null)
         {
             _selfDamageable.OnDamageReceived -= HandleSelfDamageTaken;

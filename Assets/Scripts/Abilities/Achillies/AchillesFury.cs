@@ -3,6 +3,9 @@ using UnityEngine;
 
 public class AchillesFury : Ultimate
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.Enemy, 12f, CastEffect.EmpoweredHit, window: duration);
+
     [Header("Fury Stats")]
     public float duration = 6f;
     public float speedMultiplier = 1.6f;

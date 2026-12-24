@@ -5,6 +5,10 @@ public class GoldenBow : Attack
     public override bool HealsAllies => true;
     public override float ChargeDuration => maxChargeTime;
     public override float ShotSpeed => ProjectileSpeed(arrowPrefab);
+    public override bool UsesGravity => true;
+    public override float LaunchSpeed(float heldSeconds) =>
+        arrowPrefab && arrowPrefab.TryGetComponent<SolarArrow>(out var arrow)
+            ? arrow.SpeedAt(heldSeconds / Mathf.Max(.01f, ChargeDuration)) : ShotSpeed;
     [Header("Charge Settings")]
     public float maxChargeTime = 1.5f;
     private float _chargeStartTime;
@@ -35,7 +39,7 @@ public class GoldenBow : Attack
 
         float chargeTime = Time.time - _chargeStartTime;
         float chargePercent = Mathf.Clamp01(chargeTime / maxChargeTime);
-        RecordAttack();
+        RecordAttack(chargePercent);
         FireArrow(chargePercent);
         StartCooldown();
 

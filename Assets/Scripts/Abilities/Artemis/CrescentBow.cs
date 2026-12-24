@@ -4,6 +4,10 @@ public class CrescentBow : Attack
 {
     public override float ChargeDuration => maxChargeTime / Mathf.Max(0.01f, _ultChargeSpeedMultiplier);
     public override float ShotSpeed => ProjectileSpeed(arrowPrefab);
+    public override bool UsesGravity => true;
+    public override float LaunchSpeed(float heldSeconds) =>
+        arrowPrefab && arrowPrefab.TryGetComponent<StormArrow>(out var arrow)
+            ? arrow.SpeedAt(heldSeconds / Mathf.Max(.01f, ChargeDuration)) : ShotSpeed;
     [Header("Charge Settings")]
     public float maxChargeTime = 1.5f;
     private float _chargeStartTime;
@@ -41,7 +45,7 @@ public class CrescentBow : Attack
 
     private void TryFireCharged(float chargePercent)
     {
-        RecordAttack();
+        RecordAttack(chargePercent);
         FireArrow(chargePercent);
         StartCooldown();
     }

@@ -9,6 +9,13 @@ public abstract class Ability : MonoBehaviour
     [Tooltip("Damage = paid for damage dealt, punished if it hits nothing. Defensive = paid for damage it mitigates. Buff/Utility = never punished for dealing no damage.")]
     public AbilityRole role = AbilityRole.Damage;
 
+    internal virtual CastRule BotRule => default;
+    internal int CastId { get; private set; }
+    internal void ReportEffect(CastEffect effect, int id)
+    {
+        if (abilityManager) abilityManager.NotifyEffect(this, id, effect);
+    }
+
     public float cooldown;
     public Camera playerCamera;
     public bool CanBeCancelled = false;
@@ -37,33 +44,31 @@ public abstract class Ability : MonoBehaviour
     // (e.g. the RL agent) can read this to know which ability caused a hit. Null = unknown / not via an ability.
     public static Ability CurrentDealer { get; private set; }
 
+    private static int? activeCast;
+    internal static int CurrentCastId => activeCast ?? (CurrentDealer ? CurrentDealer.CastId : 0);
     private static int? activeAttempt;
     internal static int CurrentAttempt => activeAttempt ?? (CurrentDealer is Attack attack ? attack.AttemptId : 0);
 
-    internal static void WithSource(Ability ability, System.Action action, int? attempt = null)
+    internal static void WithSource(Ability ability, System.Action action, int? attempt = null, int? cast = null)
     {
         var previous = CurrentDealer;
+        var previousCast = activeCast;
+        activeCast = cast;
         var previousAttempt = activeAttempt;
         activeAttempt = attempt;
         CurrentDealer = ability;
         try { action(); }
-        finally { CurrentDealer = previous; activeAttempt = previousAttempt; }
+        finally { CurrentDealer = previous; activeAttempt = previousAttempt; activeCast = previousCast; }
     }
 
     protected void Deal(IDamageable target, int baseDamage)
     {
-        Ability previous = CurrentDealer;
-        CurrentDealer = this;
-        try { DamageDealer.Deal(Owner, target, baseDamage); }
-        finally { CurrentDealer = previous; }
+        WithSource(this, () => DamageDealer.Deal(Owner, target, baseDamage));
     }
 
     protected void DealOverTime(IDamageable target, int baseTotalDamage, float duration)
     {
-        Ability previous = CurrentDealer;
-        CurrentDealer = this;
-        try { DamageDealer.DealOverTime(Owner, target, baseTotalDamage, duration); }
-        finally { CurrentDealer = previous; }
+        WithSource(this, () => DamageDealer.DealOverTime(Owner, target, baseTotalDamage, duration));
     }
 
     public virtual void OnPress() {}
@@ -73,7 +78,8 @@ public abstract class Ability : MonoBehaviour
     {
         if (!CanUse()) return;
         isExecuting = true;
-        // Subscribe before Activate can deal damage synchronously.
+        ++CastId;
+        // Open the receipt before a synchronous hit can arrive.
         if (abilityManager) abilityManager.NotifyStarted(this);
 
         // Automatically set the ambient context to this character root

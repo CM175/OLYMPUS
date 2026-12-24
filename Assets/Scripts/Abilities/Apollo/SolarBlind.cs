@@ -2,6 +2,9 @@ using UnityEngine;
 
 public class SolarBlind : Ability
 {
+    internal override CastRule BotRule =>
+        new CastRule(CastNeed.Enemy, range + flashRadius, CastEffect.Control | CastEffect.Damage, .88f);
+
     [Header("Blind Settings")]
     public float flashRadius = 5f;
     public int minorBurnDamage = 15;
@@ -48,13 +51,16 @@ public class SolarBlind : Ability
             
             if (seen.Add(victimRoot) && myTeam != null && myTeam.IsEnemy(victim.gameObject))
             {
-                Deal(victimRoot.GetComponent<IDamageable>(), minorBurnDamage);
+                var health = victimRoot.GetComponent<IDamageable>();
+                if (health == null || health.IsDead) continue;
+                Deal(health, minorBurnDamage);
 
                 // OPTIMIZED: Replaced EnemyAI lookup with a unified generic Stun call via interface
                 IMovementController movement = victimRoot.GetComponent<IMovementController>();
-                if (movement != null)
+                if (movement != null && !health.IsDead)
                 {
                     movement.Stun(utilityDuration);
+                    if (movement.IsStunned) ReportEffect(CastEffect.Control, CastId);
                 }
             }
         }

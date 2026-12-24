@@ -41,7 +41,7 @@ def main():
             events = EventAccumulator(str(folder), size_guidance={"scalars": 0}).Reload()
             for key in sorted(events.Tags()["scalars"]):
                 if key.startswith(("Olympus/", "Self-play/", "Combat/", "Ability/", "Hero/",
-                                   "Objective/", "Navigation/")):
+                                   "Objective/", "Navigation/", "Skill/")):
                     values = events.Scalars(key)[-5:]
                     print(f"{key:48} {sum(v.value for v in values)/len(values):.4f}  step {values[-1].step}")
                     seen.add(key)
@@ -66,6 +66,10 @@ def main():
         if token not in prefab:
             sys.exit("Review Enemy.prefab. Expected " + token)
 
+    legacy = require("Assets/AIModels/CombatAgent.onnx.meta")
+    guid = re.search(r"^guid: ([0-9a-f]{32})$", legacy, re.MULTILINE)
+    if not guid or not re.search(r"m_Model: [^\n]*guid: " + guid.group(1), prefab):
+        sys.exit("Enemy.prefab requires the 89-input CombatAgent fallback. Keep SquadAgent in Assets/Resources.")
     for name, marker in [("TrainingArena", "PrepareLessonSpawn"), ("TrainingMatchManager", "olympus_lesson"),
                          ("RLEnemyCombatAgent.Squad", "SquadBranches"), ("SquadSession", "OLYMPUS_SESSION")]:
         if marker not in require("Assets/Scripts/" + name + ".cs"):

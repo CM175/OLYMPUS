@@ -53,6 +53,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Scripts\SquadSession.cs" />
+    <Compile Include="Assets\Scripts\SquadCombatRules.cs" />
     <Compile Include="Assets\Scripts\OutlineFeature.cs" />
     <Compile Include="Assets\Scripts\Abilities\Artemis\TrackThePrey.cs" />
     <Compile Include="Assets\Scripts\RLEnemyCombatAgent.cs" />
